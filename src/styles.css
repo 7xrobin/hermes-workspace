@@ -1600,3 +1600,5 @@ code {
    Tailwind oklch values and .system dark mode overrides.
    ═══════════════════════════════════════════════════════════════════ */
 @import './scifi-theme.css';
+/* Jarvis Theme (AI-OS command center) — imported last so its remaps win, same as SciFi above. */
+@import './jarvis-theme.css';

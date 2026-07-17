@@ -1,0 +1,417 @@
+/* ════════════════════════════════════════════════════════════════════
+  Jarvis Theme — AI-OS command center HUD skin (additive, rebase-safe)
+  Inspired by the arc-reactor / Iron Man HUD aesthetic.
+  Dark:  near-black blue #05070e, electric arc-cyan #22e0ff core glow,
+         HUD gold #ffb534 highlights, scanline + bracket accents.
+  Light: cold instrument white #eef3f7, deep navy ink, arc-cyan accent.
+
+  Structure mirrors scifi-theme.css so every --theme-* / Tailwind token
+  the app reads is defined. Registered in src/lib/theme.ts as 'jarvis'
+  / 'jarvis-light'. Do not @import anything remote here.
+  ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Jarvis Dark ────────────────────────────────────────────────────── */
+[data-theme='jarvis'] {
+  color-scheme: dark !important;
+
+  --theme-bg: #05070e;
+  --theme-sidebar: #080d1a;
+  --theme-panel: #0a1120;
+  --theme-card: #0e1a2e;
+  --theme-card2: #12233c;
+  --theme-border: #16324f;
+  --theme-border-subtle: #102438;
+  --theme-text: #dbf4ff;
+  --theme-muted: #6b93b0;
+  --theme-shadow-1: 0 1px 3px rgba(34, 224, 255, 0.08);
+  --theme-shadow-2: 0 4px 16px rgba(0, 0, 0, 0.55), 0 0 2px rgba(34, 224, 255, 0.14);
+  --theme-shadow-3: 0 12px 40px rgba(0, 0, 0, 0.65), 0 0 3px rgba(34, 224, 255, 0.12);
+  --theme-glass: rgba(5, 7, 14, 0.9);
+  --theme-focus: #22e0ff;
+  --theme-accent: #22e0ff;
+  --theme-accent-secondary: #0ea5c4;
+  --theme-accent-subtle: rgba(34, 224, 255, 0.1);
+  --theme-accent-border: rgba(34, 224, 255, 0.28);
+  --theme-active: #4df0ff;
+  --theme-link: #22e0ff;
+  --theme-success: #5effc8;
+  --theme-warning: #ffb534;
+  --theme-danger: #ff4d6a;
+  --theme-stripe: rgba(22, 50, 79, 0.35);
+  --theme-header-bg: #080d1a;
+  --theme-header-border: #16324f;
+  --chat-user-bg: #0f2946;
+  --chat-user-border: rgba(34, 224, 255, 0.24);
+  --chat-user-foreground: #dbf4ff;
+  --chat-assistant-bg: #0a1120;
+  --chat-assistant-border: #102438;
+  --chat-assistant-foreground: #dbf4ff;
+  --composer-bg: #080d1a;
+  --composer-border: #16324f;
+  --composer-placeholder: #6b93b0;
+  --tool-card-bg: #0a1120;
+  --tool-card-border: #16324f;
+  --tool-card-title: #dbf4ff;
+  --tool-card-muted: #6b93b0;
+  --code-bg: #04060c;
+  --code-border: #102438;
+  --code-foreground: #5effc8;
+  --theme-input: #080d1a;
+
+  /* Jarvis-specific HUD accent tokens (consumed by the rules below) */
+  --jarvis-core: #22e0ff;
+  --jarvis-core-hot: #a8f4ff;
+  --jarvis-gold: #ffb534;
+  --jarvis-scanline: rgba(34, 224, 255, 0.028);
+}
+
+/* ── Jarvis Light ───────────────────────────────────────────────────── */
+[data-theme='jarvis-light'] {
+  color-scheme: light !important;
+
+  --theme-bg: #eef3f7;
+  --theme-sidebar: #e2e9f0;
+  --theme-panel: #e8eef4;
+  --theme-card: #f5f8fb;
+  --theme-card2: #dde5ee;
+  --theme-border: #bfccd9;
+  --theme-border-subtle: #d2dbe6;
+  --theme-text: #071322;
+  --theme-muted: #556577;
+  --theme-shadow-1: 0 1px 2px rgba(7, 19, 34, 0.06);
+  --theme-shadow-2: 0 4px 16px rgba(7, 19, 34, 0.08);
+  --theme-shadow-3: 0 12px 40px rgba(7, 19, 34, 0.12);
+  --theme-glass: rgba(238, 243, 247, 0.92);
+  --theme-focus: #0891b2;
+  --theme-accent: #0891b2;
+  --theme-accent-secondary: #06b6d4;
+  --theme-accent-subtle: rgba(8, 145, 178, 0.08);
+  --theme-accent-border: rgba(8, 145, 178, 0.22);
+  --theme-active: #0e7490;
+  --theme-link: #0891b2;
+  --theme-success: #2e7d52;
+  --theme-warning: #b06a00;
+  --theme-danger: #c62828;
+  --theme-stripe: rgba(191, 204, 217, 0.4);
+  --theme-header-bg: #e2e9f0;
+  --theme-header-border: #bfccd9;
+  --chat-user-bg: #d4e9f2;
+  --chat-user-border: rgba(8, 145, 178, 0.25);
+  --chat-user-foreground: #071322;
+  --chat-assistant-bg: #f2f6f9;
+  --chat-assistant-border: #d2dbe6;
+  --chat-assistant-foreground: #071322;
+  --composer-bg: #f6f9fb;
+  --composer-border: #bfccd9;
+  --composer-placeholder: #556577;
+  --tool-card-bg: #e9eff5;
+  --tool-card-border: #bfccd9;
+  --tool-card-title: #071322;
+  --tool-card-muted: #556577;
+  --code-bg: #e2e9f0;
+  --code-border: #bfccd9;
+  --code-foreground: #071322;
+  --theme-input: #f6f9fb;
+
+  --jarvis-core: #0891b2;
+  --jarvis-core-hot: #06b6d4;
+  --jarvis-gold: #b06a00;
+  --jarvis-scanline: rgba(8, 145, 178, 0.03);
+}
+
+/* ── Jarvis dark theme body bg/color overrides ──────────────────────── */
+[data-theme='jarvis'] html,
+[data-theme='jarvis'] body,
+[data-theme='jarvis'] #root,
+[data-theme='jarvis'] .dark {
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+/* ── Jarvis light theme body bg/color overrides ─────────────────────── */
+[data-theme='jarvis-light'] html,
+[data-theme='jarvis-light'] body,
+[data-theme='jarvis-light'] #root,
+[data-theme='jarvis-light'] .light {
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+/* ── Jarvis Tailwind primary token remaps — dark ────────────────────── */
+[data-theme='jarvis'] {
+  --color-primary-50: var(--theme-panel) !important;
+  --color-primary-100: var(--theme-card) !important;
+  --color-primary-200: var(--theme-border-subtle) !important;
+  --color-primary-300: var(--theme-border) !important;
+  --color-primary-400: var(--theme-muted) !important;
+  --color-primary-500: var(--theme-muted) !important;
+  --color-primary-600: var(--theme-muted) !important;
+  --color-primary-700: var(--theme-text) !important;
+  --color-primary-800: var(--theme-text) !important;
+  --color-primary-900: var(--theme-text) !important;
+  --color-primary-950: var(--theme-text) !important;
+  --color-surface: var(--theme-bg) !important;
+  --color-surface-deep: var(--theme-bg) !important;
+  --color-ink: var(--theme-text) !important;
+  --color-accent-400: var(--theme-accent-secondary) !important;
+  --color-accent-500: var(--theme-accent) !important;
+  --color-accent-600: var(--theme-accent) !important;
+}
+
+/* ── Jarvis Tailwind primary token remaps — light ───────────────────── */
+[data-theme='jarvis-light'] {
+  --color-primary-50: var(--theme-card) !important;
+  --color-primary-100: var(--theme-card2) !important;
+  --color-primary-200: var(--theme-border) !important;
+  --color-primary-300: var(--theme-border-subtle) !important;
+  --color-primary-400: var(--theme-muted) !important;
+  --color-primary-500: var(--theme-muted) !important;
+  --color-primary-600: var(--theme-muted) !important;
+  --color-primary-700: var(--theme-text) !important;
+  --color-primary-800: var(--theme-text) !important;
+  --color-primary-900: var(--theme-text) !important;
+  --color-primary-950: var(--theme-text) !important;
+  --color-surface: var(--theme-bg) !important;
+  --color-surface-deep: var(--theme-bg) !important;
+  --color-ink: var(--theme-text) !important;
+  --color-accent-400: var(--theme-accent-secondary) !important;
+  --color-accent-500: var(--theme-accent) !important;
+  --color-accent-600: var(--theme-accent) !important;
+  --color-white: var(--theme-card) !important;
+}
+
+/* ── Jarvis dark: arc-reactor glow on focus rings ───────────────────── */
+[data-theme='jarvis'] :focus-visible {
+  outline-color: rgba(34, 224, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(34, 224, 255, 0.25), 0 0 12px rgba(34, 224, 255, 0.2);
+}
+
+/* ── Jarvis dark: HUD borders + reactor glow on cards/panels ─────────── */
+[data-theme='jarvis'] .frame,
+[data-theme='jarvis'] .frame-panel {
+  box-shadow:
+    inset 0 0 0 1px rgba(34, 224, 255, 0.06),
+    0 0 1px rgba(34, 224, 255, 0.1);
+}
+
+/* ── Jarvis dark: accent text glow on active/hovered items ──────────── */
+[data-theme='jarvis'] a:hover,
+[data-theme='jarvis'] button:hover {
+  text-shadow: 0 0 10px rgba(34, 224, 255, 0.35);
+}
+
+/* ── Jarvis dark: subtle HUD scanline overlay on the app shell ──────── */
+/* A fixed, non-interactive layer of faint horizontal lines — the classic
+   heads-up-display texture. Kept very low opacity so text stays crisp. */
+[data-theme='jarvis'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--jarvis-scanline) 0px,
+    var(--jarvis-scanline) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: screen;
+}
+
+/* Keep app content above the scanline layer. */
+[data-theme='jarvis'] #root {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Jarvis dark: amber → arc-cyan remap (warning/selected tokens) ───── */
+/* Matches scifi rationale: pale yellow breaks the HUD look and yields
+   unreadable light-on-light combos. Remap amber to cyan/teal steps. */
+[data-theme='jarvis'] {
+  --color-amber-50: #051a26 !important;
+  --color-amber-100: #0c3244 !important;
+  --color-amber-200: #124a63 !important;
+  --color-amber-300: #1a6a87 !important;
+  --color-amber-400: #228cb0 !important;
+  --color-amber-500: #22c8e0 !important;
+  --color-amber-600: #22e0ff !important;
+  --color-amber-700: #66ecff !important;
+  --color-amber-800: #c8f6ff !important;
+  --color-amber-900: #e0fbff !important;
+  --color-amber-950: #eefdff !important;
+}
+
+/* ── Jarvis dark: red → crimson remap (danger states) ───────────────── */
+[data-theme='jarvis'] {
+  --color-red-50: #1a0a0e !important;
+  --color-red-100: #3d1119 !important;
+  --color-red-200: #5c1a26 !important;
+  --color-red-300: #8a2537 !important;
+  --color-red-400: #b83048 !important;
+  --color-red-500: #ff4d6a !important;
+  --color-red-600: #ff6b83 !important;
+  --color-red-700: #ffa5b5 !important;
+  --color-red-800: #ffe2e8 !important;
+  --color-red-900: #fff2f4 !important;
+  --color-red-950: #fff5f7 !important;
+}
+
+/* ── Jarvis dark: emerald → neon-mint remap (success states) ────────── */
+[data-theme='jarvis'] {
+  --color-emerald-50: #051a14 !important;
+  --color-emerald-100: #0a3327 !important;
+  --color-emerald-200: #10523a !important;
+  --color-emerald-300: #167a53 !important;
+  --color-emerald-400: #1ca86c !important;
+  --color-emerald-500: #5effc8 !important;
+  --color-emerald-600: #78ffd2 !important;
+  --color-emerald-700: #a3ffe0 !important;
+  --color-emerald-800: #ccfff0 !important;
+  --color-emerald-900: #e0fff6 !important;
+  --color-emerald-950: #ebfff8 !important;
+}
+
+/* ── Jarvis dark: yellow → HUD gold remap (mid-range/progress) ───────── */
+/* The one warm channel Jarvis keeps: Iron Man's gold. Used for progress
+   bars and non-critical warnings, distinct from the cyan amber remap. */
+[data-theme='jarvis'] {
+  --color-yellow-50: #1a1305 !important;
+  --color-yellow-100: #2e2410 !important;
+  --color-yellow-200: #4a3a14 !important;
+  --color-yellow-300: #6b551c !important;
+  --color-yellow-400: #8a7024 !important;
+  --color-yellow-500: #d99518 !important;
+  --color-yellow-600: #ffb534 !important;
+  --color-yellow-700: #ffca5e !important;
+  --color-yellow-800: #ffe0a0 !important;
+  --color-yellow-900: #ffeec8 !important;
+  --color-yellow-950: #fff6e0 !important;
+}
+
+/* ── Jarvis dark: neutral → deep instrument slate remap ─────────────── */
+[data-theme='jarvis'] {
+  --color-neutral-50: #e6f4fa !important;
+  --color-neutral-100: #cde8f2 !important;
+  --color-neutral-200: #a3cddd !important;
+  --color-neutral-300: #74b3cc !important;
+  --color-neutral-400: #4790b0 !important;
+  --color-neutral-500: #266b8a !important;
+  --color-neutral-600: #1c5773 !important;
+  --color-neutral-700: #14455c !important;
+  --color-neutral-800: #0d3145 !important;
+  --color-neutral-900: #081d30 !important;
+  --color-neutral-950: #04060c !important;
+  --color-white: #0a1120 !important;
+}
+
+/* ── Jarvis dark: selected menu items (inline-styled MenuItem) ──────── */
+[data-theme='jarvis'] .bg-amber-100 {
+  background-color: var(--color-amber-100) !important;
+  color: var(--color-amber-800) !important;
+}
+[data-theme='jarvis'] .bg-amber-100 .text-amber-800 {
+  color: var(--color-amber-800) !important;
+}
+[data-theme='jarvis'] .bg-amber-100 .text-amber-600 {
+  color: var(--color-amber-600) !important;
+}
+[data-theme='jarvis'] .bg-amber-100 .text-primary-600 {
+  color: var(--color-amber-600) !important;
+}
+[data-theme='jarvis'] .bg-amber-100 .text-primary-300 {
+  color: var(--color-amber-700) !important;
+}
+
+/* ── Jarvis dark: active tab indicator (Usage Details etc.) ─────────── */
+[data-theme='jarvis'] .bg-primary-50 > button.bg-primary-100 {
+  background-color: rgba(34, 224, 255, 0.16) !important;
+  color: var(--theme-accent) !important;
+  box-shadow: 0 0 10px rgba(34, 224, 255, 0.22) !important;
+  text-shadow: 0 0 6px rgba(34, 224, 255, 0.32) !important;
+}
+
+/* ── Jarvis light: amber/yellow/red/emerald/neutral remaps ──────────── */
+[data-theme='jarvis-light'] {
+  --color-amber-50: #e6f3f6 !important;
+  --color-amber-100: #cfe8ec !important;
+  --color-amber-200: #aed8e0 !important;
+  --color-amber-300: #7ec4d0 !important;
+  --color-amber-400: #4aa8b8 !important;
+  --color-amber-500: #0891b2 !important;
+  --color-amber-600: #0e7490 !important;
+  --color-amber-700: #0a5a70 !important;
+  --color-amber-800: #074452 !important;
+  --color-amber-900: #05343e !important;
+  --color-amber-950: #03242c !important;
+  --color-yellow-50: #f5efdd !important;
+  --color-yellow-100: #ebe0bd !important;
+  --color-yellow-200: #d8c78d !important;
+  --color-yellow-300: #c4a75d !important;
+  --color-yellow-400: #a8892e !important;
+  --color-yellow-500: #8a6f1e !important;
+  --color-yellow-600: #6b5416 !important;
+  --color-yellow-700: #4a3a0f !important;
+  --color-yellow-800: #2e250c !important;
+  --color-yellow-900: #1a1308 !important;
+  --color-yellow-950: #100c06 !important;
+  --color-red-50: #fde8ea !important;
+  --color-red-100: #fbd0d5 !important;
+  --color-red-200: #f5a8b1 !important;
+  --color-red-300: #ef808d !important;
+  --color-red-400: #e05064 !important;
+  --color-red-500: #c62828 !important;
+  --color-red-600: #b71c1c !important;
+  --color-red-700: #8e1515 !important;
+  --color-red-800: #6b1010 !important;
+  --color-red-900: #4a0a0a !important;
+  --color-red-950: #300606 !important;
+  --color-emerald-50: #e8f5ee !important;
+  --color-emerald-100: #d0ebda !important;
+  --color-emerald-200: #b0d8be !important;
+  --color-emerald-300: #80c498 !important;
+  --color-emerald-400: #4da870 !important;
+  --color-emerald-500: #2e7d52 !important;
+  --color-emerald-600: #256b45 !important;
+  --color-emerald-700: #1a5a37 !important;
+  --color-emerald-800: #0f4428 !important;
+  --color-emerald-900: #0a3018 !important;
+  --color-emerald-950: #061f10 !important;
+  --color-neutral-50: #f5f8fb !important;
+  --color-neutral-100: #e2e9f0 !important;
+  --color-neutral-200: #bfccd9 !important;
+  --color-neutral-300: #9db0c2 !important;
+  --color-neutral-400: #6d87a1 !important;
+  --color-neutral-500: #556577 !important;
+  --color-neutral-600: #45566e !important;
+  --color-neutral-700: #35465e !important;
+  --color-neutral-800: #25364e !important;
+  --color-neutral-900: #15263e !important;
+  --color-neutral-950: #071322 !important;
+}
+
+/* ── Jarvis light: selected menu items ──────────────────────────────── */
+[data-theme='jarvis-light'] .bg-amber-100 {
+  background-color: var(--color-amber-100) !important;
+  color: var(--color-amber-800) !important;
+}
+[data-theme='jarvis-light'] .bg-amber-100 .text-amber-800 {
+  color: var(--color-amber-800) !important;
+}
+[data-theme='jarvis-light'] .bg-amber-100 .text-amber-600 {
+  color: var(--color-amber-600) !important;
+}
+[data-theme='jarvis-light'] .bg-amber-100 .text-primary-600 {
+  color: var(--color-amber-600) !important;
+}
+[data-theme='jarvis-light'] .bg-amber-100 .text-primary-300 {
+  color: var(--color-amber-700) !important;
+}
+
+/* ── Jarvis light: active tab indicator ─────────────────────────────── */
+[data-theme='jarvis-light'] .bg-primary-50 > button.bg-primary-100 {
+  background-color: rgba(8, 145, 178, 0.15) !important;
+  color: var(--theme-accent) !important;
+  box-shadow: 0 0 6px rgba(8, 145, 178, 0.2) !important;
+  text-shadow: none !important;
+}
