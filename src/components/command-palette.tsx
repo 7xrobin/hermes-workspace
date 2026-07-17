@@ -10,6 +10,7 @@ import {
   Chat01Icon,
   CommandLineIcon,
   File01Icon,
+  FolderLibraryIcon,
   McpServerIcon,
   PuzzleIcon,
   Settings01Icon,
@@ -175,6 +176,15 @@ export function CommandPalette({ pathname, sessions }: CommandPaletteProps) {
         shortcut: 'Go',
         icon: Chat01Icon,
         onSelect: () => void navigate({ to: '/chat' }),
+      },
+      {
+        id: 'screen-projects',
+        group: 'Screens',
+        label: 'Projects',
+        keywords: 'projects dev repos git kyron folders',
+        shortcut: 'Go',
+        icon: FolderLibraryIcon,
+        onSelect: () => void navigate({ to: '/projects' }),
       },
       {
         id: 'screen-files',

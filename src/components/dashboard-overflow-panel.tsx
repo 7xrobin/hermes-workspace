@@ -5,6 +5,7 @@ import {
   BrainIcon,
   ComputerTerminal01Icon,
   File01Icon,
+  FolderLibraryIcon,
   McpServerIcon,
   MessageMultiple01Icon,
   Moon02Icon,
@@ -24,6 +25,7 @@ type OverflowItem = {
 }
 
 const SYSTEM_ITEMS: Array<OverflowItem> = [
+  { icon: FolderLibraryIcon, label: 'Projects', to: '/projects' },
   { icon: File01Icon, label: 'Files', to: '/files' },
   { icon: ComputerTerminal01Icon, label: 'Terminal', to: '/terminal' },
   { icon: BrainIcon, label: 'Memory', to: '/memory' },
