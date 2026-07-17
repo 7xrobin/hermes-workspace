@@ -1500,6 +1500,17 @@ function AppearanceContent() {
           />
         </Row>
 
+        <Row
+          label="Voice orb"
+          description="Push-to-talk mic in the top bar — hold to speak into the active chat, hear replies read aloud (browser speech)."
+        >
+          <Switch
+            checked={settings.voiceOrbEnabled}
+            onCheckedChange={(c) => updateSettings({ voiceOrbEnabled: c })}
+            aria-label="Enable voice orb"
+          />
+        </Row>
+
         {/* Mobile chat nav removed — not relevant for Hermes */}
       </div>
     </div>

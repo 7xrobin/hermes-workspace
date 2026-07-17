@@ -30,6 +30,8 @@ export type StudioSettings = {
   mobileChatNavMode: 'dock' | 'integrated' | 'scroll-hide'
   /** Hidden experimental: show Echo Studio (dashboard builder scaffold) in nav. Off by default. */
   experimentalEchoStudio: boolean
+  /** AI-OS: show the push-to-talk voice orb in the top bar. */
+  voiceOrbEnabled: boolean
 }
 
 type SettingsState = {
@@ -57,6 +59,7 @@ export const defaultStudioSettings: StudioSettings = {
   interfaceDensity: 'comfortable',
   mobileChatNavMode: 'dock',
   experimentalEchoStudio: false,
+  voiceOrbEnabled: true,
 }
 
 export const useSettingsStore = create<SettingsState>()(

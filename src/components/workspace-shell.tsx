@@ -47,6 +47,7 @@ import { ClaudeReconnectBanner } from '@/components/claude-reconnect-banner'
 import { useMobileKeyboard } from '@/hooks/use-mobile-keyboard'
 import { SystemMetricsFooter } from '@/components/system-metrics-footer'
 import { CommandPalette } from '@/components/command-palette'
+import { VoiceOrb } from '@/components/voice-orb/voice-orb'
 import { useSettings } from '@/hooks/use-settings'
 // ActivityTicker moved to dashboard-only (too noisy for global header)
 
@@ -477,6 +478,7 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
         <SystemMetricsFooter leftOffsetPx={sidebarCollapsed ? 48 : 300} />
       ) : null}
       {!isChromeFreeSurface ? <CommandPalette pathname={pathname} sessions={sessions} /> : null}
+      {!isChromeFreeSurface && settings.voiceOrbEnabled ? <VoiceOrb /> : null}
     </>
   )
 }
