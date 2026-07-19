@@ -17,7 +17,9 @@
  * never reaches the browser.
  *
  * Everything is additive: no Hermes/gateway changes, no chat-screen edits.
- * Toggle via Settings → Appearance → "Voice orb" (settings.voiceOrbEnabled).
+ * Toggle via the gear (sidebar footer) → "Theme" → "Voice orb". Note the nav
+ * item is LABELLED "Theme" but its id is 'appearance' — the toggle lives in
+ * AppearanceContent(). Defaults to on. Not on the /settings route.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'

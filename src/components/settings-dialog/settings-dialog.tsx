@@ -1502,7 +1502,7 @@ function AppearanceContent() {
 
         <Row
           label="Voice orb"
-          description="Push-to-talk mic in the top bar — hold to speak into the active chat, hear replies read aloud (browser speech)."
+          description="Push-to-talk mic in the top bar — hold to speak into the active chat, hear replies read aloud (Hermes local Whisper + Edge TTS)."
         >
           <Switch
             checked={settings.voiceOrbEnabled}
