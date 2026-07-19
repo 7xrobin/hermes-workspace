@@ -1,16 +1,22 @@
 /**
- * AI-OS Voice Orb (v1) — push-to-talk mic pinned to the top bar.
+ * AI-OS Voice Orb (v2 — Hermes native pipeline) — push-to-talk mic in the top bar.
  *
  * Flow:
- *   hold  → Web Speech API SpeechRecognition, live interim transcript shown
- *   release → final transcript is sent to the ACTIVE chat session by dispatching
- *             CHAT_SUBMIT_SELECTION_EVENT (the chat screen's existing seam that
- *             calls send(text)). If we're not on a chat route we hop there first.
- *   reply  → we watch the chat store's streaming text; once it stabilises we
- *            speak it with speechSynthesis using the best available voice.
+ *   hold    → MediaRecorder captures the mic (no browser speech engine involved)
+ *   release → the clip is POSTed to /api/audio/transcribe, which relays it to
+ *             Hermes' native STT (local faster-whisper by default). The returned
+ *             transcript is sent to the ACTIVE chat session by dispatching
+ *             CHAT_SUBMIT_SELECTION_EVENT (the chat screen's existing seam).
+ *   reply   → we watch the chat store's streaming text; once it stabilises we
+ *             POST it to /api/audio/speak and play the returned audio.
+ *
+ * v1 used the Web Speech API (Chromium-only, cloud-backed). v2 uses Hermes'
+ * own provider chain, so: works in any browser with MediaRecorder, runs locally
+ * by default, and honours whatever stt./tts. providers ~/.hermes/config.yaml
+ * declares. Both API routes are server-side proxies — the dashboard's token
+ * never reaches the browser.
  *
  * Everything is additive: no Hermes/gateway changes, no chat-screen edits.
- * Gracefully degrades to a disabled orb when the browser lacks Web Speech.
  * Toggle via Settings → Appearance → "Voice orb" (settings.voiceOrbEnabled).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -28,61 +34,63 @@ import {
 } from '@/screens/chat/chat-events'
 import { useChatStore } from '@/stores/chat-store'
 
-type OrbState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'unsupported'
+type OrbState =
+  | 'idle'
+  | 'listening'
+  | 'transcribing'
+  | 'thinking'
+  | 'speaking'
+  | 'unsupported'
 
-// Minimal Web Speech typing (not in the TS DOM lib in every setup).
-type SpeechRecognitionLike = {
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-  start: () => void
-  stop: () => void
-  abort: () => void
-  onresult: ((e: any) => void) | null
-  onerror: ((e: any) => void) | null
-  onend: (() => void) | null
-}
+/** Hard stop so a stuck key can't record forever (and blow the payload cap). */
+const MAX_RECORDING_MS = 60_000
 
-function getSpeechRecognition(): (new () => SpeechRecognitionLike) | null {
-  if (typeof window === 'undefined') return null
+function mediaRecordingSupported(): boolean {
   return (
-    (window as any).SpeechRecognition ||
-    (window as any).webkitSpeechRecognition ||
-    null
+    typeof window !== 'undefined' &&
+    typeof MediaRecorder !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia
   )
 }
 
-/** Rank installed voices; prefer natural-sounding English ones. */
-function pickBestVoice(
-  voices: Array<SpeechSynthesisVoice>,
-): SpeechSynthesisVoice | null {
-  if (voices.length === 0) return null
-  const en = voices.filter((v) => /^en(-|_|$)/i.test(v.lang))
-  const pool = en.length > 0 ? en : voices
-  const preferred = [
-    /google.*us english/i,
-    /samantha/i,
-    /(ava|allison|zoe|siri).*/i,
-    /google/i,
-    /natural/i,
+/** Pick a container Hermes' STT can decode, preferring what the browser does best. */
+function pickMimeType(): string | undefined {
+  if (typeof MediaRecorder === 'undefined') return undefined
+  const candidates = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+    'audio/mp4',
   ]
-  for (const rx of preferred) {
-    const hit = pool.find((v) => rx.test(v.name))
-    if (hit) return hit
-  }
-  return pool.find((v) => v.default) ?? pool[0]
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type))
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error ?? new Error('read failed'))
+    reader.readAsDataURL(blob)
+  })
 }
 
 export function VoiceOrb() {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const [state, setState] = useState<OrbState>('idle')
-  const [interim, setInterim] = useState('')
+  const [status, setStatus] = useState('')
   const [muted, setMuted] = useState(false)
 
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
-  const finalTranscriptRef = useRef('')
-  const holdingRef = useRef(false)
+  // ── capture state ────────────────────────────────────────────────────────
+  const recorderRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const chunksRef = useRef<Array<Blob>>([])
+  const maxDurationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancelledRef = useRef(false)
+
+  // ── playback state ───────────────────────────────────────────────────────
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const speakSeqRef = useRef(0)
   const mutedRef = useRef(false)
   mutedRef.current = muted
 
@@ -93,42 +101,71 @@ export function VoiceOrb() {
   const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const awaitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const supported = getSpeechRecognition() !== null
+  const supported = mediaRecordingSupported()
 
   useEffect(() => {
     if (!supported) setState('unsupported')
   }, [supported])
 
-  // Warm up voices (some browsers populate them lazily).
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return
-    const load = () => window.speechSynthesis.getVoices()
-    load()
-    window.speechSynthesis.onvoiceschanged = load
-    return () => {
-      window.speechSynthesis.onvoiceschanged = null
+  /** Stop any in-flight playback — used for barge-in and muting. */
+  const stopPlayback = useCallback(() => {
+    speakSeqRef.current += 1 // invalidate any pending speak() response
+    const audio = audioRef.current
+    if (audio) {
+      audio.pause()
+      audio.src = ''
+      audioRef.current = null
     }
   }, [])
 
-  const speak = useCallback((text: string) => {
-    if (mutedRef.current) return
-    if (typeof window === 'undefined' || !window.speechSynthesis) return
-    const clean = text.replace(/```[\s\S]*?```/g, ' (code block) ').trim()
-    if (!clean) return
-    window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(clean.slice(0, 800))
-    const voice = pickBestVoice(window.speechSynthesis.getVoices())
-    if (voice) {
-      u.voice = voice
-      u.lang = voice.lang
-    }
-    u.rate = 1.02
-    u.pitch = 1.0
-    u.onend = () => setState((s) => (s === 'speaking' ? 'idle' : s))
-    u.onerror = () => setState((s) => (s === 'speaking' ? 'idle' : s))
-    setState('speaking')
-    window.speechSynthesis.speak(u)
-  }, [])
+  const speak = useCallback(
+    async (text: string) => {
+      if (mutedRef.current) return
+      const clean = text.replace(/```[\s\S]*?```/g, ' (code block) ').trim()
+      if (!clean) return
+
+      stopPlayback()
+      const seq = speakSeqRef.current
+      setState('speaking')
+      setStatus('Synthesizing…')
+
+      try {
+        const res = await fetch('/api/audio/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: clean }),
+        })
+        const body = (await res.json()) as {
+          ok?: boolean
+          audioDataUrl?: string
+          error?: string
+        }
+        // A newer utterance (or a barge-in) superseded this one while it synthesized.
+        if (seq !== speakSeqRef.current) return
+        if (!res.ok || !body.ok || !body.audioDataUrl) {
+          throw new Error(body.error || `speak failed (${res.status})`)
+        }
+
+        const audio = new Audio(body.audioDataUrl)
+        audioRef.current = audio
+        const done = () => {
+          if (audioRef.current === audio) audioRef.current = null
+          setState((s) => (s === 'speaking' ? 'idle' : s))
+          setStatus('')
+        }
+        audio.onended = done
+        audio.onerror = done
+        setStatus('Reading the reply aloud')
+        await audio.play()
+      } catch (error) {
+        if (seq !== speakSeqRef.current) return
+        setState((s) => (s === 'speaking' ? 'idle' : s))
+        setStatus(error instanceof Error ? error.message : 'Speech failed')
+        setTimeout(() => setStatus(''), 2500)
+      }
+    },
+    [stopPlayback],
+  )
 
   // ── Watch the chat store for the reply, then speak it once it settles. ─────
   useEffect(() => {
@@ -147,17 +184,16 @@ export function VoiceOrb() {
       if (!bestKey || !bestText) return
       if (bestText === spokenTextRef.current) return
       spokenTextRef.current = bestText
-      if (state !== 'speaking') setState('thinking')
       // Debounce: speak ~1.2s after the text stops growing.
       if (speakTimerRef.current) clearTimeout(speakTimerRef.current)
       speakTimerRef.current = setTimeout(() => {
         awaitingReplyRef.current = false
         if (awaitTimeoutRef.current) clearTimeout(awaitTimeoutRef.current)
-        speak(bestText)
+        void speak(bestText)
       }, 1200)
     })
     return () => unsub()
-  }, [speak, state])
+  }, [speak])
 
   const beginAwaitingReply = useCallback(() => {
     // Snapshot current streaming lengths so we only react to NEW text.
@@ -168,11 +204,13 @@ export function VoiceOrb() {
     spokenTextRef.current = ''
     awaitingReplyRef.current = true
     setState('thinking')
+    setStatus('Waiting for reply…')
     if (awaitTimeoutRef.current) clearTimeout(awaitTimeoutRef.current)
     // Give up quietly if no reply arrives.
     awaitTimeoutRef.current = setTimeout(() => {
       awaitingReplyRef.current = false
       setState((s) => (s === 'thinking' ? 'idle' : s))
+      setStatus('')
     }, 60_000)
   }, [])
 
@@ -181,6 +219,7 @@ export function VoiceOrb() {
       const trimmed = text.trim()
       if (!trimmed) {
         setState('idle')
+        setStatus('')
         return
       }
       const dispatch = () => {
@@ -205,84 +244,148 @@ export function VoiceOrb() {
     [beginAwaitingReply, pathname, navigate],
   )
 
-  const stopListening = useCallback(() => {
-    holdingRef.current = false
-    const rec = recognitionRef.current
-    if (rec) {
+  /** Release the mic — the browser's recording indicator stays on otherwise. */
+  const releaseStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+  }, [])
+
+  const transcribe = useCallback(
+    async (blob: Blob, mimeType: string) => {
+      if (blob.size === 0) {
+        setState('idle')
+        setStatus('')
+        return
+      }
+      setState('transcribing')
+      setStatus('Transcribing…')
       try {
-        rec.stop()
+        const dataUrl = await blobToDataUrl(blob)
+        const res = await fetch('/api/audio/transcribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl, mimeType }),
+        })
+        const body = (await res.json()) as {
+          ok?: boolean
+          transcript?: string
+          error?: string
+        }
+        if (!res.ok || !body.ok) {
+          throw new Error(body.error || `transcribe failed (${res.status})`)
+        }
+        submitTranscript(body.transcript ?? '')
+      } catch (error) {
+        setState('idle')
+        setStatus(error instanceof Error ? error.message : 'Transcription failed')
+        setTimeout(() => setStatus(''), 3000)
+      }
+    },
+    [submitTranscript],
+  )
+
+  const stopListening = useCallback(() => {
+    if (maxDurationTimerRef.current) {
+      clearTimeout(maxDurationTimerRef.current)
+      maxDurationTimerRef.current = null
+    }
+    const rec = recorderRef.current
+    if (rec && rec.state !== 'inactive') {
+      try {
+        rec.stop() // onstop drives transcription
       } catch {
         /* already stopped */
       }
     }
   }, [])
 
-  const startListening = useCallback(() => {
+  const startListening = useCallback(async () => {
     if (!supported || state === 'listening') return
-    // Interrupt any current speech when the user starts talking.
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel()
-    }
-    const Ctor = getSpeechRecognition()
-    if (!Ctor) return
-    const rec = new Ctor()
-    rec.lang = 'en-US'
-    rec.continuous = true
-    rec.interimResults = true
-    finalTranscriptRef.current = ''
-    setInterim('')
+    stopPlayback() // barge-in: the user talking beats the assistant talking
+    cancelledRef.current = false
+    setStatus('')
 
-    rec.onresult = (e: any) => {
-      let finalText = ''
-      let interimText = ''
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i]
-        if (res.isFinal) finalText += res[0].transcript
-        else interimText += res[0].transcript
-      }
-      if (finalText) finalTranscriptRef.current += finalText
-      setInterim((finalTranscriptRef.current + ' ' + interimText).trim())
+    let stream: MediaStream
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } catch {
+      setState('idle')
+      setStatus('Microphone permission denied')
+      setTimeout(() => setStatus(''), 3000)
+      return
     }
-    rec.onerror = () => {
-      /* mic denied / no-speech — handled on end */
+    // The pointer may have been released while the permission prompt was open.
+    if (cancelledRef.current) {
+      stream.getTracks().forEach((t) => t.stop())
+      return
     }
-    rec.onend = () => {
-      recognitionRef.current = null
-      const transcript = finalTranscriptRef.current.trim() || interim.trim()
-      setInterim('')
-      if (holdingRef.current) {
-        // ended unexpectedly while still held — just idle
-        holdingRef.current = false
-      }
-      submitTranscript(transcript)
+    streamRef.current = stream
+
+    const mimeType = pickMimeType()
+    let rec: MediaRecorder
+    try {
+      rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+    } catch {
+      releaseStream()
+      setState('idle')
+      setStatus('Recording unsupported in this browser')
+      setTimeout(() => setStatus(''), 3000)
+      return
     }
 
-    recognitionRef.current = rec
-    holdingRef.current = true
+    chunksRef.current = []
+    rec.ondataavailable = (e) => {
+      if (e.data.size > 0) chunksRef.current.push(e.data)
+    }
+    rec.onstop = () => {
+      const type = rec.mimeType || mimeType || 'audio/webm'
+      const blob = new Blob(chunksRef.current, { type })
+      chunksRef.current = []
+      recorderRef.current = null
+      releaseStream()
+      void transcribe(blob, type)
+    }
+
+    recorderRef.current = rec
     try {
       rec.start()
       setState('listening')
+      setStatus('Listening…')
+      maxDurationTimerRef.current = setTimeout(() => {
+        stopListening()
+      }, MAX_RECORDING_MS)
     } catch {
+      releaseStream()
       setState('idle')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supported, state, submitTranscript])
+  }, [supported, state, stopPlayback, releaseStream, transcribe, stopListening])
 
   // Cleanup on unmount.
   useEffect(() => {
     return () => {
-      recognitionRef.current?.abort?.()
+      cancelledRef.current = true
+      if (maxDurationTimerRef.current) clearTimeout(maxDurationTimerRef.current)
       if (speakTimerRef.current) clearTimeout(speakTimerRef.current)
       if (awaitTimeoutRef.current) clearTimeout(awaitTimeoutRef.current)
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel()
+      try {
+        recorderRef.current?.stop()
+      } catch {
+        /* not recording */
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      const audio = audioRef.current
+      if (audio) {
+        audio.pause()
+        audio.src = ''
       }
     }
   }, [])
 
   const listening = state === 'listening'
   const speaking = state === 'speaking'
+  const transcribing = state === 'transcribing'
   const thinking = state === 'thinking'
+  const busy = listening || transcribing || thinking || speaking
 
   const orbColor =
     state === 'unsupported'
@@ -291,20 +394,24 @@ export function VoiceOrb() {
         ? 'var(--theme-danger)'
         : 'var(--theme-accent)'
 
+  const phase = listening
+    ? 'Listening'
+    : transcribing
+      ? 'Transcribing'
+      : thinking
+        ? 'Sending'
+        : 'Speaking'
+
   return (
     <div className="pointer-events-none fixed right-3 top-2 z-50 flex flex-col items-end gap-1.5">
-      {/* Live transcript / status bubble */}
-      {(listening || thinking || speaking) && (
+      {/* Status bubble */}
+      {(busy || status) && (
         <div className="pointer-events-auto max-w-[min(60vw,340px)] rounded-xl border border-[var(--theme-accent-border)] bg-[var(--theme-glass)] px-3 py-2 text-xs text-[var(--theme-text)] shadow-[var(--theme-shadow-2)] backdrop-blur">
           <div className="mb-0.5 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--theme-accent)]">
-            {listening ? 'Listening' : thinking ? 'Sending…' : 'Speaking'}
+            {busy ? phase : 'Voice'}
           </div>
           <div className="line-clamp-3 leading-snug">
-            {listening
-              ? interim || 'Hold and speak…'
-              : thinking
-                ? interim || 'Waiting for reply…'
-                : 'Reading the reply aloud'}
+            {status || (listening ? 'Hold and speak…' : '')}
           </div>
         </div>
       )}
@@ -316,10 +423,9 @@ export function VoiceOrb() {
             type="button"
             onClick={() => {
               setMuted((m) => !m)
-              if (typeof window !== 'undefined' && window.speechSynthesis) {
-                window.speechSynthesis.cancel()
-              }
+              stopPlayback()
               setState((s) => (s === 'speaking' ? 'idle' : s))
+              setStatus('')
             }}
             aria-label={muted ? 'Unmute replies' : 'Mute replies'}
             className="flex size-7 items-center justify-center rounded-full border border-[var(--theme-border)] bg-[var(--theme-card)] text-[var(--theme-muted)] transition-colors hover:text-[var(--theme-text)]"
@@ -338,13 +444,15 @@ export function VoiceOrb() {
           onPointerDown={(e) => {
             if (state === 'unsupported') return
             e.preventDefault()
-            startListening()
+            void startListening()
           }}
           onPointerUp={(e) => {
             e.preventDefault()
+            cancelledRef.current = true
             if (listening) stopListening()
           }}
           onPointerLeave={() => {
+            cancelledRef.current = true
             if (listening) stopListening()
           }}
           aria-label={
@@ -354,7 +462,7 @@ export function VoiceOrb() {
           }
           title={
             state === 'unsupported'
-              ? 'Voice input needs a Chromium-based browser (Web Speech API)'
+              ? 'Voice input needs a browser with MediaRecorder support'
               : 'Hold to talk'
           }
           className="relative flex size-11 items-center justify-center rounded-full border transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
@@ -363,13 +471,13 @@ export function VoiceOrb() {
             background: 'var(--theme-card)',
             boxShadow: listening
               ? '0 0 0 4px color-mix(in srgb, var(--theme-danger) 22%, transparent), 0 0 18px color-mix(in srgb, var(--theme-danger) 45%, transparent)'
-              : speaking || thinking
+              : busy
                 ? '0 0 0 3px var(--theme-accent-subtle), 0 0 16px color-mix(in srgb, var(--theme-accent) 40%, transparent)'
                 : 'var(--theme-shadow-2)',
           }}
         >
           <span
-            className={listening || speaking || thinking ? 'animate-pulse' : ''}
+            className={busy ? 'animate-pulse' : ''}
             style={{ color: orbColor }}
           >
             <HugeiconsIcon
