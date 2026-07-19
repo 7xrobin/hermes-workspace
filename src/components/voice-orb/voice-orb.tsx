@@ -35,6 +35,11 @@ import {
   type ChatSubmitSelectionDetail,
 } from '@/screens/chat/chat-events'
 import { useChatStore } from '@/stores/chat-store'
+import {
+  encodeRecordingToWav,
+  EmptyRecordingError,
+  type EncodedSpeech,
+} from './audio-encode'
 
 type OrbState =
   | 'idle'
@@ -65,15 +70,6 @@ function pickMimeType(): string | undefined {
     'audio/mp4',
   ]
   return candidates.find((type) => MediaRecorder.isTypeSupported(type))
-}
-
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(reader.error ?? new Error('read failed'))
-    reader.readAsDataURL(blob)
-  })
 }
 
 export function VoiceOrb() {
@@ -253,20 +249,32 @@ export function VoiceOrb() {
   }, [])
 
   const transcribe = useCallback(
-    async (blob: Blob, mimeType: string) => {
-      if (blob.size === 0) {
-        setState('idle')
-        setStatus('')
-        return
-      }
+    async (blob: Blob) => {
       setState('transcribing')
       setStatus('Transcribing…')
       try {
-        const dataUrl = await blobToDataUrl(blob)
+        // Normalise to 16kHz mono WAV in the browser. MediaRecorder's webm is
+        // not reliably decodable server-side — see audio-encode.ts.
+        let encoded: EncodedSpeech
+        try {
+          encoded = await encodeRecordingToWav(blob)
+        } catch (error) {
+          if (error instanceof EmptyRecordingError) {
+            setState('idle')
+            setStatus('Didn’t catch that — hold the orb a bit longer.')
+            setTimeout(() => setStatus(''), 3000)
+            return
+          }
+          throw error
+        }
+
         const res = await fetch('/api/audio/transcribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ dataUrl, mimeType }),
+          body: JSON.stringify({
+            dataUrl: encoded.dataUrl,
+            mimeType: 'audio/wav',
+          }),
         })
         const body = (await res.json()) as {
           ok?: boolean
@@ -276,11 +284,18 @@ export function VoiceOrb() {
         if (!res.ok || !body.ok) {
           throw new Error(body.error || `transcribe failed (${res.status})`)
         }
-        submitTranscript(body.transcript ?? '')
+        const transcript = (body.transcript ?? '').trim()
+        if (!transcript) {
+          setState('idle')
+          setStatus('Didn’t catch that — try again.')
+          setTimeout(() => setStatus(''), 3000)
+          return
+        }
+        submitTranscript(transcript)
       } catch (error) {
         setState('idle')
         setStatus(error instanceof Error ? error.message : 'Transcription failed')
-        setTimeout(() => setStatus(''), 3000)
+        setTimeout(() => setStatus(''), 4000)
       }
     },
     [submitTranscript],
@@ -345,12 +360,14 @@ export function VoiceOrb() {
       chunksRef.current = []
       recorderRef.current = null
       releaseStream()
-      void transcribe(blob, type)
+      void transcribe(blob)
     }
 
     recorderRef.current = rec
     try {
-      rec.start()
+      // Emit a chunk every 250ms rather than one blob at stop(), so a fast
+      // press still yields at least one complete cluster.
+      rec.start(250)
       setState('listening')
       setStatus('Listening…')
       maxDurationTimerRef.current = setTimeout(() => {
