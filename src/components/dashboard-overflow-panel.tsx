@@ -26,6 +26,7 @@ type OverflowItem = {
 
 const SYSTEM_ITEMS: Array<OverflowItem> = [
   { icon: FolderLibraryIcon, label: 'Projects', to: '/projects' },
+  { icon: Moon02Icon, label: 'Nightly', to: '/nightly' },
   { icon: File01Icon, label: 'Files', to: '/files' },
   { icon: ComputerTerminal01Icon, label: 'Terminal', to: '/terminal' },
   { icon: BrainIcon, label: 'Memory', to: '/memory' },

@@ -12,6 +12,7 @@ import {
   File01Icon,
   FolderLibraryIcon,
   McpServerIcon,
+  Moon02Icon,
   PuzzleIcon,
   Settings01Icon,
 } from '@hugeicons/core-free-icons'
@@ -185,6 +186,15 @@ export function CommandPalette({ pathname, sessions }: CommandPaletteProps) {
         shortcut: 'Go',
         icon: FolderLibraryIcon,
         onSelect: () => void navigate({ to: '/projects' }),
+      },
+      {
+        id: 'screen-nightly',
+        group: 'Screens',
+        label: 'Nightly',
+        keywords: 'nightly autopilot kyron overnight runs reports night',
+        shortcut: 'Go',
+        icon: Moon02Icon,
+        onSelect: () => void navigate({ to: '/nightly' }),
       },
       {
         id: 'screen-files',
