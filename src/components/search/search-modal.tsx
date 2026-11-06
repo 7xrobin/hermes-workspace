@@ -3,10 +3,7 @@ import {
   Chat01Icon,
   Clock01Icon,
   CommandIcon,
-  File01Icon,
   FlashIcon,
-  LanguageSkillIcon,
-  ListViewIcon,
 } from '@hugeicons/core-free-icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from '@tanstack/react-router'
@@ -29,9 +26,7 @@ import { cn } from '@/lib/utils'
 const SCOPE_TABS: Array<{ value: SearchScope; label: string }> = [
   { value: 'all', label: 'All' },
   { value: 'chats', label: '💬 Chats' },
-  { value: 'files', label: '📁 Files' },
   { value: 'agents', label: '🤖 Agents' },
-  { value: 'skills', label: '🛠️ Skills' },
   { value: 'actions', label: '⚡ Actions' },
 ]
 
@@ -46,10 +41,6 @@ const RESULT_LIMITS = {
 
 function includesQuery(value: string, query: string) {
   return value.toLowerCase().includes(query.toLowerCase())
-}
-
-function getFileBadge(ext: string) {
-  return ext.toUpperCase()
 }
 
 export function SearchModal() {
@@ -72,66 +63,48 @@ export function SearchModal() {
   const deferredQuery = useDeferredValue(debouncedQuery)
 
   // Real data (Phase 3.2)
-  const { sessions, sessionSearchResults, files, skills } = useSearchData(
-    scope,
-    deferredQuery,
-  )
-  const searchableFiles = useMemo(
-    () => files.filter((entry) => entry.type === 'file'),
-    [files],
-  )
+  const { sessions, sessionSearchResults } = useSearchData(scope, deferredQuery)
 
   const quickActions = useMemo<Array<QuickAction>>(
     () => [
       {
-        id: 'qa-new-chat',
-        emoji: '💬',
-        label: 'New Chat',
-        description: 'Start a new conversation session',
+        id: 'qa-hermes',
+        emoji: '🎙️',
+        label: 'Hermes',
+        description: 'Talk to Hermes',
         onSelect: () => {
           closeModal()
-          // /chat redirects to last session — force the new sentinel. See #300.
-          navigate({ to: '/chat/$sessionKey', params: { sessionKey: 'new' } })
+          navigate({ to: '/voice' })
         },
       },
       {
-        id: 'qa-skills',
-        emoji: '🛠️',
-        label: 'Skills',
-        description: 'Manage installed and available skills',
+        id: 'qa-nightly',
+        emoji: '🌙',
+        label: 'Nightly',
+        description: 'Overnight Kyron runs and reports',
         onSelect: () => {
           closeModal()
-          navigate({ to: '/skills' })
+          navigate({ to: '/nightly' })
         },
       },
       {
-        id: 'qa-mcp',
-        emoji: '🔌',
-        label: 'MCP',
-        description: 'Manage MCP servers and presets',
+        id: 'qa-projects',
+        emoji: '📂',
+        label: 'Projects',
+        description: 'Your dev projects',
         onSelect: () => {
           closeModal()
-          navigate({ to: '/mcp' })
+          navigate({ to: '/projects' })
         },
       },
       {
-        id: 'qa-memory',
-        emoji: '🧠',
-        label: 'Memory',
-        description: 'Browse durable memory entries',
+        id: 'qa-terminal',
+        emoji: '💻',
+        label: 'Terminal',
+        description: 'Shell and Hermes Log',
         onSelect: () => {
           closeModal()
-          navigate({ to: '/memory' })
-        },
-      },
-      {
-        id: 'qa-files',
-        emoji: '📁',
-        label: 'Files',
-        description: 'Toggle the file explorer sidebar',
-        onSelect: () => {
-          closeModal()
-          emitSearchModalEvent(SEARCH_MODAL_EVENTS.TOGGLE_FILE_EXPLORER)
+          navigate({ to: '/terminal' })
         },
       },
       {
@@ -213,50 +186,8 @@ export function SearchModal() {
       },
     }))
 
-    // Real files data
-    const fileResults = filterResults(
-      searchableFiles,
-      normalized,
-      ['path', 'name'],
-      RESULT_LIMITS.files,
-    ).map<SearchResultItemData>((entry) => ({
-      id: entry.id,
-      scope: 'files',
-      icon: <HugeiconsIcon icon={File01Icon} size={20} strokeWidth={1.5} />,
-      title: entry.name,
-      snippet: entry.path,
-      meta: entry.type,
-      badge: getFileBadge(entry.name.split('.').pop() || ''),
-      onSelect: () => {
-        closeModal()
-        navigate({ to: '/files', search: { open: entry.path } })
-      },
-    }))
-
     // Real activity data
     const activityResults: Array<SearchResultItemData> = []
-
-    // Real skills data (static)
-    const skillResults = filterResults(
-      skills,
-      normalized,
-      ['name', 'description'],
-      RESULT_LIMITS.skills,
-    ).map<SearchResultItemData>((entry) => ({
-      id: entry.id,
-      scope: 'skills',
-      icon: (
-        <HugeiconsIcon icon={LanguageSkillIcon} size={20} strokeWidth={1.5} />
-      ),
-      title: entry.name,
-      snippet: entry.description,
-      meta: entry.installed ? 'Installed' : 'Available',
-      badge: entry.installed ? 'Installed' : 'Not Installed',
-      onSelect: () => {
-        closeModal()
-        navigate({ to: '/skills' })
-      },
-    }))
 
     const actions: Array<SearchResultItemData> = []
     for (const entry of quickActions) {
@@ -267,7 +198,7 @@ export function SearchModal() {
         scope: 'actions',
         icon: (
           <HugeiconsIcon
-            icon={entry.id === 'qa-logs' ? ListViewIcon : FlashIcon}
+            icon={FlashIcon}
             size={20}
             strokeWidth={1.5}
           />
@@ -281,16 +212,12 @@ export function SearchModal() {
     }
 
     if (scope === 'chats') return chats
-    if (scope === 'files') return fileResults
     if (scope === 'agents') return activityResults
-    if (scope === 'skills') return skillResults
     if (scope === 'actions') return actions
 
     return [
       ...chats,
-      ...fileResults,
       ...activityResults,
-      ...skillResults,
       ...actions,
     ].slice(0, RESULT_LIMITS.total)
   }, [
@@ -299,10 +226,8 @@ export function SearchModal() {
     navigate,
     quickActions,
     scope,
-    searchableFiles,
     sessionSearchResults,
     sessions,
-    skills,
   ])
 
   useEffect(() => {

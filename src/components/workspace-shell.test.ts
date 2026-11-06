@@ -10,20 +10,24 @@ describe('workspace shell sidebar backdrop', () => {
   })
 })
 
-describe('swarm2 navigation alias handling', () => {
-  it('keeps /swarm as the only user-visible swarm entry in the mobile hamburger menu', () => {
-    const swarm = MOBILE_HAMBURGER_NAV_ITEMS.find((item) => item.id === 'swarm')
-    const swarm2 = MOBILE_HAMBURGER_NAV_ITEMS.find((item) => item.id === 'swarm2')
+const FIVE_ENTRIES = [
+  { label: 'Hermes', to: '/voice' },
+  { label: 'Nightly', to: '/nightly' },
+  { label: 'Projects', to: '/projects' },
+  { label: 'Terminal', to: '/terminal' },
+  { label: 'Settings', to: '/settings' },
+]
 
-    expect(swarm?.to).toBe('/swarm')
-    expect(swarm2).toBeUndefined()
+describe('five-entry navigation', () => {
+  it('lists exactly the five entries in the mobile hamburger menu', () => {
+    expect(
+      MOBILE_HAMBURGER_NAV_ITEMS.map(({ label, to }) => ({ label, to })),
+    ).toEqual(FIVE_ENTRIES)
   })
 
-  it('keeps /swarm as the only user-visible swarm tab', () => {
-    const swarm = MOBILE_NAV_TABS.find((item) => item.id === 'swarm')
-    const swarm2 = MOBILE_NAV_TABS.find((item) => item.id === 'swarm2')
-
-    expect(swarm?.to).toBe('/swarm')
-    expect(swarm2).toBeUndefined()
+  it('lists exactly the five entries in the mobile tab bar', () => {
+    expect(MOBILE_NAV_TABS.map(({ label, to }) => ({ label, to }))).toEqual(
+      FIVE_ENTRIES,
+    )
   })
 })

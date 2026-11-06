@@ -3,26 +3,17 @@ import {
   ArrowDown01Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
-  BrainIcon,
   Building01Icon,
   Chat01Icon,
-  CheckListIcon,
-  Clock01Icon,
   ComputerTerminal01Icon,
-  DashboardSquare01Icon,
-  File01Icon,
-  McpServerIcon,
-  MessageMultiple01Icon,
+  FolderLibraryIcon,
   Mic01Icon,
   Moon02Icon,
   PencilEdit02Icon,
   PuzzleIcon,
-  Rocket01Icon,
   Search01Icon,
   Settings01Icon,
   Sun02Icon,
-  UserGroupIcon,
-  UserMultipleIcon,
 } from '@hugeicons/core-free-icons'
 import { AnimatePresence, motion } from 'motion/react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
@@ -567,38 +558,20 @@ function ChatSidebarComponent({
   )
 
   // Route active states
-  const isChatActive =
-    pathname === '/' || pathname === '/new' || pathname.startsWith('/chat')
   const isNewSessionActive =
     pathname === '/new' || pathname.startsWith('/chat/new')
-  const _isSettingsActive = pathname === '/settings'
-  const isSkillsActive = pathname === '/skills'
-  const isMcpActive = pathname === '/mcp'
-  const isFilesActive = pathname === '/files'
-  const isAgoraActive = pathname === '/agora'
-  const isTerminalActive = pathname === '/terminal'
-  const isJobsActive = pathname === '/jobs'
-  const isMemoryActive = pathname === '/memory'
-  const isTasksActive = pathname === '/tasks'
-  const isConductorActive = pathname === '/conductor'
-  const isOperationsActive = pathname === '/operations'
-  const isSwarmActive = pathname === '/swarm' || pathname === '/swarm2'
-  const echoStudioEnabled = useSettingsStore(
-    (state) => state.settings.experimentalEchoStudio,
-  )
-  const mainRoutes = ['/chat', '/new', '/files', '/terminal']
-  const knowledgeRoutes = ['/memory', '/skills']
-  const systemRoutes = ['/settings', '/logs']
+  const isVoiceActive = pathname.startsWith('/voice')
+  const isNightlyActive = pathname.startsWith('/nightly')
+  const isProjectsActive = pathname.startsWith('/projects')
+  const isTerminalActive = pathname.startsWith('/terminal')
+  const isSettingsActive = pathname.startsWith('/settings')
+  const mainRoutes = ['/voice', '/nightly', '/projects', '/terminal', '/settings']
 
   useEffect(() => {
     if (mainRoutes.includes(pathname)) setLastRoute('main', pathname)
-    if (knowledgeRoutes.includes(pathname)) setLastRoute('knowledge', pathname)
-    if (systemRoutes.includes(pathname)) setLastRoute('system', pathname)
   }, [pathname])
 
-  const mainNav = getLastRoute('main') || '/chat'
-  const knowledgeNav = getLastRoute('knowledge') || '/memory'
-  const _systemNav = getLastRoute('system') || '/settings'
+  const mainNav = getLastRoute('main') || '/voice'
 
   const transition = {
     duration: 0.15,
@@ -609,14 +582,6 @@ function ChatSidebarComponent({
   const [mainExpanded, toggleMain] = usePersistedBool(
     'claude-sidebar-main-expanded',
     true,
-  )
-  const [knowledgeExpanded, toggleKnowledge] = usePersistedBool(
-    'claude-sidebar-knowledge-expanded',
-    true,
-  )
-  const [_systemExpanded, _toggleSystem] = usePersistedBool(
-    'claude-sidebar-system-expanded',
-    false,
   )
 
   const [renameDialogOpen, setRenameDialogOpen] = useState(false)
@@ -777,126 +742,43 @@ function ChatSidebarComponent({
     onClick: openSearchModal,
   }
 
-  const isDashboardActive = pathname === '/dashboard'
-
   const mainItems: Array<NavItemDef> = [
     {
       kind: 'link',
       to: '/voice',
       icon: Mic01Icon,
-      label: 'Hermes Agent',
-      active: pathname === '/voice',
+      label: 'Hermes',
+      active: isVoiceActive,
     },
     {
       kind: 'link',
-      to: '/dashboard',
-      icon: DashboardSquare01Icon,
-      label: t('nav.dashboard'),
-      active: isDashboardActive,
+      to: '/nightly',
+      icon: Moon02Icon,
+      label: 'Nightly',
+      active: isNightlyActive,
     },
     {
       kind: 'link',
-      to: '/chat',
-      icon: MessageMultiple01Icon,
-      label: t('nav.chat'),
-      active: isChatActive,
-    },
-    {
-      kind: 'link',
-      to: '/files',
-      icon: File01Icon,
-      label: t('nav.files'),
-      active: isFilesActive,
+      to: '/projects',
+      icon: FolderLibraryIcon,
+      label: 'Projects',
+      active: isProjectsActive,
     },
     {
       kind: 'link',
       to: '/terminal',
       icon: ComputerTerminal01Icon,
-      label: t('nav.terminal'),
+      label: 'Terminal',
       active: isTerminalActive,
     },
     {
       kind: 'link',
-      to: '/jobs',
-      icon: Clock01Icon,
-      label: t('nav.jobs'),
-      active: isJobsActive,
-    },
-    {
-      kind: 'link',
-      to: '/tasks',
-      icon: CheckListIcon,
-      label: 'Tasks',
-      active: isTasksActive,
-    },
-    {
-      kind: 'link',
-      to: '/conductor',
-      icon: Rocket01Icon,
-      label: 'Conductor',
-      active: isConductorActive,
-    },
-    {
-      kind: 'link',
-      to: '/operations',
-      icon: UserMultipleIcon,
-      label: 'Operations',
-      active: isOperationsActive,
-    },
-    {
-      kind: 'link',
-      to: '/swarm',
-      icon: UserGroupIcon,
-      label: 'Swarm',
-      active: isSwarmActive,
-    },
-    ...(echoStudioEnabled
-      ? [
-          {
-            kind: 'link' as const,
-            to: '/echo-studio',
-            icon: DashboardSquare01Icon,
-            label: 'Echo Studio',
-            active: pathname.startsWith('/echo-studio'),
-          },
-        ]
-      : []),
-
-  ]
-
-  const knowledgeItems: Array<NavItemDef> = [
-    {
-      kind: 'link',
-      to: '/memory',
-      icon: BrainIcon,
-      label: t('nav.memory'),
-      active: isMemoryActive,
-    },
-    {
-      kind: 'link',
-      to: '/skills',
-      icon: PuzzleIcon,
-      label: t('nav.skills'),
-      active: isSkillsActive,
-      dataTour: 'skills',
-    },
-    {
-      kind: 'link',
-      to: '/mcp',
-      icon: McpServerIcon,
-      label: 'MCP',
-      active: isMcpActive,
-    },
-    {
-      kind: 'link',
-      to: '/profiles',
-      icon: UserMultipleIcon,
-      label: t('nav.profiles'),
-      active: pathname === '/profiles',
+      to: '/settings',
+      icon: Settings01Icon,
+      label: 'Settings',
+      active: isSettingsActive,
     },
   ]
-
-  const systemItems: Array<NavItemDef> = []
 
   return (
     <motion.aside
@@ -1064,32 +946,6 @@ function ChatSidebarComponent({
           <CollapsibleSection
             expanded={mainExpanded || isCollapsed}
             items={mainItems}
-            isCollapsed={isVisuallyCollapsed}
-            transition={transition}
-            onSelectSession={onSelectSession}
-          />
-
-          <SectionLabel
-            label="Knowledge"
-            isCollapsed={isVisuallyCollapsed}
-            transition={transition}
-            collapsible
-            expanded={knowledgeExpanded}
-            onToggle={toggleKnowledge}
-            navigateTo={knowledgeNav}
-          />
-          <CollapsibleSection
-            expanded={knowledgeExpanded || isCollapsed}
-            items={knowledgeItems}
-            isCollapsed={isVisuallyCollapsed}
-            transition={transition}
-            onSelectSession={onSelectSession}
-          />
-
-          {/* System */}
-          <CollapsibleSection
-            expanded={true}
-            items={systemItems}
             isCollapsed={isVisuallyCollapsed}
             transition={transition}
             onSelectSession={onSelectSession}

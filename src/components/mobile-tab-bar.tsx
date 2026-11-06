@@ -1,18 +1,11 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
-  BrainIcon,
-  Building01Icon,
-  Chat01Icon,
-  Clock01Icon,
-  CommandLineIcon,
-  DashboardSquare01Icon,
-  File01Icon,
-  McpServerIcon,
-  PuzzleIcon,
-  Rocket01Icon,
+  ComputerTerminal01Icon,
+  FolderLibraryIcon,
+  Mic01Icon,
+  Moon02Icon,
   Settings01Icon,
-  UserGroupIcon,
 } from '@hugeicons/core-free-icons'
 import {
   useCallback,
@@ -40,89 +33,39 @@ export const MOBILE_TAB_BAR_OFFSET = 'var(--tabbar-h, 80px)'
 type TabItem = {
   id: string
   label: string
-  icon: typeof Chat01Icon
+  icon: typeof Mic01Icon
   to: string
   match: (path: string) => boolean
 }
 
 export const MOBILE_NAV_TABS: Array<TabItem> = [
   {
-    id: 'dashboard',
-    label: 'Home',
-    icon: DashboardSquare01Icon,
-    to: '/dashboard',
-    match: (p) => p === '/dashboard',
+    id: 'voice',
+    label: 'Hermes',
+    icon: Mic01Icon,
+    to: '/voice',
+    match: (p) => p.startsWith('/voice'),
   },
   {
-    id: 'chat',
-    label: 'Chat',
-    icon: Chat01Icon,
-    to: '/chat/main',
-    match: (p) => p.startsWith('/chat') || p === '/new',
+    id: 'nightly',
+    label: 'Nightly',
+    icon: Moon02Icon,
+    to: '/nightly',
+    match: (p) => p.startsWith('/nightly'),
   },
   {
-    id: 'playground',
-    label: 'Play',
-    icon: Rocket01Icon,
-    to: '/playground',
-    match: (p) => p.startsWith('/playground'),
-  },
-  {
-    id: 'files',
-    label: 'Files',
-    icon: File01Icon,
-    to: '/files',
-    match: (p) => p.startsWith('/files'),
+    id: 'projects',
+    label: 'Projects',
+    icon: FolderLibraryIcon,
+    to: '/projects',
+    match: (p) => p.startsWith('/projects'),
   },
   {
     id: 'terminal',
     label: 'Terminal',
-    icon: CommandLineIcon,
+    icon: ComputerTerminal01Icon,
     to: '/terminal',
     match: (p) => p.startsWith('/terminal'),
-  },
-  {
-    id: 'jobs',
-    label: 'Jobs',
-    icon: Clock01Icon,
-    to: '/jobs',
-    match: (p) => p.startsWith('/jobs'),
-  },
-  {
-    id: 'swarm',
-    label: 'Swarm',
-    icon: UserGroupIcon,
-    to: '/swarm',
-    match: (p) => p === '/swarm' || p.startsWith('/swarm2'),
-  },
-
-  {
-    id: 'memory',
-    label: 'Memory',
-    icon: BrainIcon,
-    to: '/memory',
-    match: (p) => p.startsWith('/memory'),
-  },
-  {
-    id: 'skills',
-    label: 'Skills',
-    icon: PuzzleIcon,
-    to: '/skills',
-    match: (p) => p.startsWith('/skills'),
-  },
-  {
-    id: 'mcp',
-    label: 'MCP',
-    icon: McpServerIcon,
-    to: '/mcp',
-    match: (p) => p.startsWith('/mcp'),
-  },
-  {
-    id: 'profiles',
-    label: 'Profiles',
-    icon: UserGroupIcon,
-    to: '/profiles',
-    match: (p) => p.startsWith('/profiles'),
   },
   {
     id: 'settings',

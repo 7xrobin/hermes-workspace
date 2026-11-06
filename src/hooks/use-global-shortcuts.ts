@@ -58,10 +58,10 @@ export function useGlobalShortcuts() {
         return
       }
 
-      // Cmd/Ctrl+Shift+L — Focus chat workspace
+      // Cmd/Ctrl+Shift+L — Go to the Hermes page
       if (mod && event.shiftKey && event.key.toLowerCase() === 'l') {
         event.preventDefault()
-        void navigate({ to: '/chat' })
+        void navigate({ to: '/voice' })
         return
       }
     }

@@ -2,9 +2,9 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/')({
   ssr: false,
-  beforeLoad: function redirectToChat() {
+  beforeLoad: function redirectToVoice() {
     throw redirect({
-      to: '/chat' as string,
+      to: '/voice',
       replace: true,
     })
   },

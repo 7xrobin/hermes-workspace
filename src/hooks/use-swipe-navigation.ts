@@ -3,7 +3,13 @@ import { useNavigate, useRouterState } from '@tanstack/react-router'
 import type { TouchEvent } from 'react'
 import { useWorkspaceStore } from '@/stores/workspace-store'
 
-const TAB_ORDER = ['/chat/main', '/files', '/jobs', '/settings'] as const
+const TAB_ORDER = [
+  '/voice',
+  '/nightly',
+  '/projects',
+  '/terminal',
+  '/settings',
+] as const
 
 const EDGE_ZONE = 24
 const LOCK_THRESHOLD = 12
@@ -20,13 +26,7 @@ type GestureState = {
 }
 
 function findCurrentTabIndex(pathname: string): number {
-  if (pathname.startsWith('/chat') || pathname === '/new' || pathname === '/') {
-    return 0
-  }
-  if (pathname.startsWith('/files')) return 1
-  if (pathname.startsWith('/jobs')) return 2
-  if (pathname.startsWith('/settings')) return 3
-  return -1
+  return TAB_ORDER.findIndex((route) => pathname.startsWith(route))
 }
 
 function isOnChatRoute(pathname: string): boolean {

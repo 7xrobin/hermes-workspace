@@ -1,22 +1,13 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
-  BrainIcon,
-  Building01Icon,
   Cancel01Icon,
-  Chat01Icon,
-  Clock01Icon,
-  CommandLineIcon,
-  DashboardSquare01Icon,
-  File01Icon,
-  McpServerIcon,
+  ComputerTerminal01Icon,
+  FolderLibraryIcon,
   Menu01Icon,
   Mic01Icon,
-  PuzzleIcon,
-  Rocket01Icon,
+  Moon02Icon,
   Settings01Icon,
-  UserGroupIcon,
-  UserMultipleIcon,
 } from '@hugeicons/core-free-icons'
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
@@ -26,100 +17,42 @@ import {
   selectChatProfileDisplayName,
   useChatSettingsStore,
 } from '@/hooks/use-chat-settings'
-import { useSettingsStore } from '@/hooks/use-settings'
 
 export const MOBILE_HAMBURGER_NAV_ITEMS = [
   {
     id: 'voice',
-    label: 'Hermes Agent',
+    label: 'Hermes',
     icon: Mic01Icon,
     to: '/voice',
     match: (p: string) => p.startsWith('/voice'),
   },
   {
-    id: 'chat',
-    label: 'Chat',
-    icon: Chat01Icon,
-    to: '/chat/main',
-    match: (p: string) => p.startsWith('/chat') || p === '/new' || p === '/',
+    id: 'nightly',
+    label: 'Nightly',
+    icon: Moon02Icon,
+    to: '/nightly',
+    match: (p: string) => p.startsWith('/nightly'),
   },
   {
-    id: 'dashboard',
-    label: 'Dashboard',
-    icon: DashboardSquare01Icon,
-    to: '/dashboard',
-    match: (p: string) => p.startsWith('/dashboard'),
+    id: 'projects',
+    label: 'Projects',
+    icon: FolderLibraryIcon,
+    to: '/projects',
+    match: (p: string) => p.startsWith('/projects'),
   },
   {
     id: 'terminal',
     label: 'Terminal',
-    icon: CommandLineIcon,
+    icon: ComputerTerminal01Icon,
     to: '/terminal',
     match: (p: string) => p.startsWith('/terminal'),
   },
   {
-    id: 'jobs',
-    label: 'Jobs',
-    icon: Clock01Icon,
-    to: '/jobs',
-    match: (p: string) => p.startsWith('/jobs'),
-  },
-  {
-    id: 'conductor',
-    label: 'Conductor',
-    icon: Rocket01Icon,
-    to: '/conductor',
-    match: (p: string) => p.startsWith('/conductor'),
-  },
-  {
-    id: 'operations',
-    label: 'Operations',
-    icon: UserMultipleIcon,
-    to: '/operations',
-    match: (p: string) => p.startsWith('/operations'),
-  },
-  {
-    id: 'swarm',
-    label: 'Swarm',
-    icon: UserGroupIcon,
-    to: '/swarm',
-    match: (p: string) => p === '/swarm' || p.startsWith('/swarm2'),
-  },
-  {
-    id: 'echo-studio',
-    label: 'Echo Studio',
-    icon: Rocket01Icon,
-    to: '/echo-studio',
-    match: (p: string) => p.startsWith('/echo-studio'),
-  },
-
-  {
-    id: 'memory',
-    label: 'Memory',
-    icon: BrainIcon,
-    to: '/memory',
-    match: (p: string) => p.startsWith('/memory'),
-  },
-  {
-    id: 'skills',
-    label: 'Skills',
-    icon: PuzzleIcon,
-    to: '/skills',
-    match: (p: string) => p.startsWith('/skills'),
-  },
-  {
-    id: 'mcp',
-    label: 'MCP',
-    icon: McpServerIcon,
-    to: '/mcp',
-    match: (p: string) => p.startsWith('/mcp'),
-  },
-  {
-    id: 'profiles',
-    label: 'Profiles',
-    icon: UserGroupIcon,
-    to: '/profiles',
-    match: (p: string) => p.startsWith('/profiles'),
+    id: 'settings',
+    label: 'Settings',
+    icon: Settings01Icon,
+    to: '/settings',
+    match: (p: string) => p.startsWith('/settings'),
   },
 ]
 
@@ -167,12 +100,7 @@ export function MobileHamburgerMenu() {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const profileDisplayName = useChatSettingsStore(selectChatProfileDisplayName)
-  const echoStudioEnabled = useSettingsStore(
-    (state) => state.settings.experimentalEchoStudio,
-  )
-  const visibleNavItems = MOBILE_HAMBURGER_NAV_ITEMS.filter(
-    (item) => item.id !== 'echo-studio' || echoStudioEnabled,
-  )
+  const visibleNavItems = MOBILE_HAMBURGER_NAV_ITEMS
   const isChatRoute =
     pathname.startsWith('/chat') || pathname === '/new' || pathname === '/'
 

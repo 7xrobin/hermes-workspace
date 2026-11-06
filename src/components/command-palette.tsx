@@ -6,15 +6,11 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import {
   ArrowDown01Icon,
   ArrowUp01Icon,
-  BrainIcon,
   Chat01Icon,
-  CommandLineIcon,
-  File01Icon,
+  ComputerTerminal01Icon,
   FolderLibraryIcon,
-  McpServerIcon,
   Mic01Icon,
   Moon02Icon,
-  PuzzleIcon,
   Settings01Icon,
 } from '@hugeicons/core-free-icons'
 import type React from 'react'
@@ -32,11 +28,6 @@ import {
   CommandPanel,
   CommandSeparator,
 } from '@/components/ui/command'
-import {
-  CHAT_OPEN_SETTINGS_EVENT,
-  CHAT_PENDING_COMMAND_STORAGE_KEY,
-  CHAT_RUN_COMMAND_EVENT,
-} from '@/screens/chat/chat-events'
 import { cn } from '@/lib/utils'
 
 type CommandPaletteProps = {
@@ -46,7 +37,7 @@ type CommandPaletteProps = {
 
 type CommandAction = {
   id: string
-  group: 'Screens' | 'Recent Sessions' | 'Slash Commands'
+  group: 'Screens' | 'Recent Sessions'
   label: string
   keywords: string
   shortcut?: string
@@ -60,11 +51,7 @@ type ScoredAction = CommandAction & {
   score: number
 }
 
-const SCREEN_GROUP_ORDER = [
-  'Screens',
-  'Recent Sessions',
-  'Slash Commands',
-] as const
+const SCREEN_GROUP_ORDER = ['Screens', 'Recent Sessions'] as const
 
 function getSessionLabel(session: SessionMeta) {
   return (
@@ -107,7 +94,7 @@ function scoreCommandAction(action: CommandAction, query: string) {
   return 180 - gaps - Math.max(0, haystack.length - normalizedQuery.length)
 }
 
-export function CommandPalette({ pathname, sessions }: CommandPaletteProps) {
+export function CommandPalette({ sessions }: CommandPaletteProps) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -121,81 +108,16 @@ export function CommandPalette({ pathname, sessions }: CommandPaletteProps) {
     return navigator.platform.toLowerCase().includes('mac')
   }, [])
 
-  const runSlashCommand = (command: string) => {
-    if (command === '/new') {
-      // /chat index redirects to last session via localStorage — use the
-      // explicit 'new' sentinel so /new actually opens a fresh chat. See #300.
-      void navigate({ to: '/chat/$sessionKey', params: { sessionKey: 'new' } })
-      return
-    }
-
-    if (command === '/skills') {
-      void navigate({ to: '/skills' })
-      return
-    }
-
-    if (command === '/mcp') {
-      void navigate({ to: '/mcp' })
-      return
-    }
-
-    if (command === '/model' || command === '/skin') {
-      const section = command === '/skin' ? 'appearance' : 'claude'
-      if (pathname.startsWith('/chat') || pathname === '/') {
-        window.dispatchEvent(
-          new CustomEvent(CHAT_OPEN_SETTINGS_EVENT, {
-            detail: { section },
-          }),
-        )
-        return
-      }
-
-      window.sessionStorage.setItem(CHAT_PENDING_COMMAND_STORAGE_KEY, command)
-      void navigate({ to: '/chat' })
-      return
-    }
-
-    if (pathname.startsWith('/chat') || pathname === '/') {
-      window.dispatchEvent(
-        new CustomEvent(CHAT_RUN_COMMAND_EVENT, {
-          detail: { command },
-        }),
-      )
-      return
-    }
-
-    window.sessionStorage.setItem(CHAT_PENDING_COMMAND_STORAGE_KEY, command)
-    void navigate({ to: '/chat' })
-  }
-
   const screenActions = useMemo<Array<CommandAction>>(
     () => [
       {
-        id: 'screen-chat',
-        group: 'Screens',
-        label: 'Chat',
-        keywords: 'conversation new session home',
-        shortcut: 'Go',
-        icon: Chat01Icon,
-        onSelect: () => void navigate({ to: '/chat' }),
-      },
-      {
         id: 'screen-voice',
         group: 'Screens',
-        label: 'Hermes Agent',
-        keywords: 'hermes agent voice talk speak microphone jarvis orb hands-free tts stt',
+        label: 'Hermes',
+        keywords: 'hermes agent voice talk speak microphone jarvis orb hands-free tts stt home',
         shortcut: 'Go',
         icon: Mic01Icon,
         onSelect: () => void navigate({ to: '/voice' }),
-      },
-      {
-        id: 'screen-projects',
-        group: 'Screens',
-        label: 'Projects',
-        keywords: 'projects dev repos git kyron folders',
-        shortcut: 'Go',
-        icon: FolderLibraryIcon,
-        onSelect: () => void navigate({ to: '/projects' }),
       },
       {
         id: 'screen-nightly',
@@ -207,49 +129,22 @@ export function CommandPalette({ pathname, sessions }: CommandPaletteProps) {
         onSelect: () => void navigate({ to: '/nightly' }),
       },
       {
-        id: 'screen-files',
+        id: 'screen-projects',
         group: 'Screens',
-        label: 'Files',
-        keywords: 'workspace editor browser',
+        label: 'Projects',
+        keywords: 'projects dev repos git kyron folders',
         shortcut: 'Go',
-        icon: File01Icon,
-        onSelect: () => void navigate({ to: '/files' }),
+        icon: FolderLibraryIcon,
+        onSelect: () => void navigate({ to: '/projects' }),
       },
       {
         id: 'screen-terminal',
         group: 'Screens',
         label: 'Terminal',
-        keywords: 'console shell command line',
+        keywords: 'console shell command line hermes log',
         shortcut: 'Go',
-        icon: CommandLineIcon,
+        icon: ComputerTerminal01Icon,
         onSelect: () => void navigate({ to: '/terminal' }),
-      },
-      {
-        id: 'screen-memory',
-        group: 'Screens',
-        label: 'Memory',
-        keywords: 'knowledge durable memory notes',
-        shortcut: 'Go',
-        icon: BrainIcon,
-        onSelect: () => void navigate({ to: '/memory' }),
-      },
-      {
-        id: 'screen-skills',
-        group: 'Screens',
-        label: 'Skills',
-        keywords: 'install tools capabilities',
-        shortcut: 'Go',
-        icon: PuzzleIcon,
-        onSelect: () => void navigate({ to: '/skills' }),
-      },
-      {
-        id: 'screen-mcp',
-        group: 'Screens',
-        label: 'MCP',
-        keywords: 'mcp servers model context protocol presets',
-        shortcut: 'Go',
-        icon: McpServerIcon,
-        onSelect: () => void navigate({ to: '/mcp' }),
       },
       {
         id: 'screen-settings',
@@ -285,78 +180,9 @@ export function CommandPalette({ pathname, sessions }: CommandPaletteProps) {
     [navigate, sessions],
   )
 
-  const slashCommandActions = useMemo<Array<CommandAction>>(
-    () => [
-      {
-        id: 'slash-new',
-        group: 'Slash Commands',
-        label: '/new',
-        keywords: 'start new session conversation',
-        shortcut: 'Run',
-        icon: CommandLineIcon,
-        onSelect: () => runSlashCommand('/new'),
-      },
-      {
-        id: 'slash-clear',
-        group: 'Slash Commands',
-        label: '/clear',
-        keywords: 'clear current chat history conversation',
-        shortcut: 'Run',
-        icon: CommandLineIcon,
-        onSelect: () => runSlashCommand('/clear'),
-      },
-      {
-        id: 'slash-model',
-        group: 'Slash Commands',
-        label: '/model',
-        keywords: 'open model picker settings claude provider',
-        shortcut: 'Run',
-        icon: CommandLineIcon,
-        onSelect: () => runSlashCommand('/model'),
-      },
-      {
-        id: 'slash-skills',
-        group: 'Slash Commands',
-        label: '/skills',
-        keywords: 'browse manage skills page',
-        shortcut: 'Run',
-        icon: CommandLineIcon,
-        onSelect: () => runSlashCommand('/skills'),
-      },
-      {
-        id: 'slash-mcp',
-        group: 'Slash Commands',
-        label: '/mcp',
-        keywords: 'mcp servers model context protocol page',
-        shortcut: 'Run',
-        icon: CommandLineIcon,
-        onSelect: () => runSlashCommand('/mcp'),
-      },
-      {
-        id: 'slash-skin',
-        group: 'Slash Commands',
-        label: '/skin',
-        keywords: 'open appearance settings theme',
-        shortcut: 'Run',
-        icon: CommandLineIcon,
-        onSelect: () => runSlashCommand('/skin'),
-      },
-      {
-        id: 'slash-save',
-        group: 'Slash Commands',
-        label: '/save',
-        keywords: 'export current conversation transcript',
-        shortcut: 'Run',
-        icon: CommandLineIcon,
-        onSelect: () => runSlashCommand('/save'),
-      },
-    ],
-    [pathname],
-  )
-
   const actions = useMemo(
-    () => [...screenActions, ...recentSessionActions, ...slashCommandActions],
-    [recentSessionActions, screenActions, slashCommandActions],
+    () => [...screenActions, ...recentSessionActions],
+    [recentSessionActions, screenActions],
   )
 
   const filteredActions = useMemo<Array<ScoredAction>>(() => {
