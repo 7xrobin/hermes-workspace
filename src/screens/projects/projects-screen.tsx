@@ -1,5 +1,3 @@
-import { useCallback } from 'react'
-import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
@@ -9,7 +7,6 @@ import {
   Rocket01Icon,
   RefreshIcon,
   BrainIcon,
-  Message01Icon,
   CheckmarkCircle02Icon,
   Alert02Icon,
 } from '@hugeicons/core-free-icons'
@@ -63,26 +60,6 @@ function DirtyBadge({ count }: { count: number }) {
 }
 
 function Card({ card }: { card: ProjectCard }) {
-  const navigate = useNavigate()
-
-  const discussInChat = useCallback(() => {
-    const lines = [
-      `Let's work on the "${card.name}" project (path: ${card.path}).`,
-      card.git.branch ? `Current branch: ${card.git.branch}.` : '',
-      card.readme ? `\nProject summary: ${card.readme}` : '',
-      `\nHelp me pick up where I left off here.`,
-    ].filter(Boolean)
-    const seed = lines.join('\n')
-    try {
-      // The composer restores its initial value from claude-draft-<sessionKey>.
-      // 'new' is the key for a fresh chat, so this pre-seeds the composer.
-      sessionStorage.setItem('claude-draft-new', seed)
-    } catch {
-      /* private mode / quota — chat still opens, just empty */
-    }
-    void navigate({ to: '/chat/$sessionKey', params: { sessionKey: 'new' } })
-  }, [card, navigate])
-
   return (
     <div className="group flex flex-col gap-3 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] p-4 shadow-[var(--theme-shadow-1)] transition-colors hover:border-[var(--theme-accent-border)]">
       {/* Header */}
@@ -167,17 +144,6 @@ function Card({ card }: { card: ProjectCard }) {
         </div>
       )}
 
-      {/* Actions */}
-      <div className="mt-auto flex items-center pt-1">
-        <button
-          type="button"
-          onClick={discussInChat}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--theme-accent-border)] bg-[var(--theme-accent-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--theme-accent)] transition-all hover:scale-[1.02] hover:bg-[var(--theme-accent)]/15 active:scale-[0.99]"
-        >
-          <HugeiconsIcon icon={Message01Icon} size={14} />
-          Discuss in chat
-        </button>
-      </div>
     </div>
   )
 }
