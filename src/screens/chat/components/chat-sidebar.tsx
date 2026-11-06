@@ -828,7 +828,7 @@ function ChatSidebarComponent({
               transition={transition}
             >
               <Link
-                to="/chat"
+                to="/voice"
                 className={cn(
                   buttonVariants({ variant: 'ghost', size: 'sm' }),
                   'w-full pl-1.5 justify-start gap-2',
@@ -906,8 +906,8 @@ function ChatSidebarComponent({
       {!isVisuallyCollapsed && (
         <div className="px-2 pb-1">
           <Link
-            to="/chat/$sessionKey"
-            params={{ sessionKey: 'new' }}
+            to="/voice"
+            search={{}}
             onClick={() => {
               onSelectSession?.()
             }}

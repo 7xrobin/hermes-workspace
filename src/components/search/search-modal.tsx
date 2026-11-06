@@ -180,8 +180,8 @@ export function SearchModal() {
       onSelect: () => {
         closeModal()
         navigate({
-          to: '/chat/$sessionKey',
-          params: { sessionKey: entry.key },
+          to: '/voice',
+          search: { session: entry.key },
         })
       },
     }))

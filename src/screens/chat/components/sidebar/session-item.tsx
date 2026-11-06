@@ -128,8 +128,8 @@ function SessionItemComponent({
 
   return (
     <Link
-      to="/chat/$sessionKey"
-      params={{ sessionKey: session.friendlyId }}
+      to="/voice"
+      search={{ session: session.friendlyId }}
       onClick={() => {
         try {
           localStorage.setItem('claude-last-session', session.friendlyId)

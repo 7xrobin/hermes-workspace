@@ -182,7 +182,14 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
   })()
 
   const chatMatch = pathname.match(/^\/chat\/(.+)$/)
-  const activeFriendlyId = chatMatch ? chatMatch[1] : 'main'
+  // On the Hermes page the open talk comes from ?session= (none = main).
+  const voiceSession =
+    pathname === '/voice' &&
+    typeof search?.session === 'string' &&
+    search.session.trim()
+      ? search.session.trim()
+      : null
+  const activeFriendlyId = chatMatch ? chatMatch[1] : (voiceSession ?? 'main')
   const isOnChatRoute = Boolean(chatMatch) || pathname === '/new'
   const isOnTerminalRoute = pathname.startsWith('/terminal')
   // 'shell' = interactive PTY tabs, 'logs' = merged Hermes log stream showing
@@ -213,7 +220,7 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
 
   const startNewChat = useCallback(() => {
     setCreatingSession(true)
-    navigate({ to: '/chat/$sessionKey', params: { sessionKey: 'new' } }).then(
+    navigate({ to: '/voice', search: {} }).then(
       () => {
         setCreatingSession(false)
       },
@@ -228,7 +235,7 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
   }, [setSidebarCollapsed])
 
   const handleActiveSessionDelete = useCallback(() => {
-    navigate({ to: '/chat/$sessionKey', params: { sessionKey: 'main' } })
+    navigate({ to: '/voice', search: {} })
   }, [navigate])
 
   useEffect(() => {

@@ -173,8 +173,8 @@ export function CommandPalette({ sessions }: CommandPaletteProps) {
           icon: Chat01Icon,
           onSelect: () =>
             void navigate({
-              to: '/chat/$sessionKey',
-              params: { sessionKey: session.key },
+              to: '/voice',
+              search: { session: session.key },
             }),
         })),
     [navigate, sessions],
