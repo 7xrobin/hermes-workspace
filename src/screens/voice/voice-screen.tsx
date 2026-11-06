@@ -42,7 +42,12 @@ import {
   Message01Icon,
   ComputerTerminal01Icon,
 } from '@hugeicons/core-free-icons'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { usePageTitle } from '@/hooks/use-page-title'
+import { fetchHistory } from '@/screens/chat/chat-queries'
+import { textFromMessage } from '@/screens/chat/utils'
+import type { ChatMessage } from '@/screens/chat/types'
 import {
   encodeRecordingToWav,
   EmptyRecordingError,
@@ -67,7 +72,31 @@ type VoiceState =
   | 'error'
   | 'unsupported'
 
-type Turn = { id: string; role: 'user' | 'assistant'; text: string }
+export type Turn = { id: string; role: 'user' | 'assistant'; text: string }
+
+/** The session every voice send goes to. Past talks are read-only. */
+const CURRENT_TALK = 'main'
+
+/**
+ * Map a `/api/history` message list to the voice screen's turns. Only user and
+ * assistant messages with visible text are kept: tool results and tool-call-only
+ * assistant steps have nothing to read.
+ */
+export function historyToTurns(
+  messages: ReadonlyArray<ChatMessage> | null | undefined,
+): Array<Turn> {
+  if (!Array.isArray(messages)) return []
+  const turns: Array<Turn> = []
+  messages.forEach((msg, index) => {
+    if (msg.role !== 'user' && msg.role !== 'assistant') return
+    const text = textFromMessage(msg)
+    if (!text) return
+    const id =
+      typeof msg.id === 'string' && msg.id ? msg.id : `history-${index}`
+    turns.push({ id, role: msg.role, text })
+  })
+  return turns
+}
 
 type AgentLogEntry = {
   id: string
@@ -172,6 +201,34 @@ export function VoiceScreen() {
     return window.localStorage.getItem(AGENT_LOG_OPEN_KEY) !== '0'
   })
 
+  // ── past talk (?session=) — read-only, sending stays on CURRENT_TALK ───────
+  const navigate = useNavigate()
+  const { session: requestedSession } = useSearch({ from: '/voice' })
+  const pastSession =
+    requestedSession &&
+    requestedSession !== CURRENT_TALK &&
+    requestedSession !== sessionId
+      ? requestedSession
+      : null
+  const pastHistory = useQuery({
+    queryKey: ['voice', 'past-talk', pastSession],
+    queryFn: () =>
+      fetchHistory({
+        sessionKey: pastSession ?? '',
+        friendlyId: pastSession ?? '',
+      }),
+    enabled: pastSession !== null,
+    select: (data) => historyToTurns(data.messages),
+    staleTime: 30_000,
+  })
+  const pastTurns = pastSession ? (pastHistory.data ?? []) : []
+  const shownTurns = pastSession ? pastTurns : turns
+  const pastSessionRef = useRef(pastSession)
+  pastSessionRef.current = pastSession
+  const backToCurrentTalk = useCallback(() => {
+    void navigate({ to: '/voice', search: {} })
+  }, [navigate])
+
   // ── refs (avoid stale closures / re-render churn) ──────────────────────────
   const stateRef = useRef<VoiceState>(state)
   stateRef.current = state
@@ -222,7 +279,12 @@ export function VoiceScreen() {
   useEffect(() => {
     const el = scrollRef.current
     if (el && panelOpen) el.scrollTop = el.scrollHeight
-  }, [turns, panelOpen])
+  }, [shownTurns, panelOpen])
+
+  // Opening a past talk always shows the conversation panel.
+  useEffect(() => {
+    if (pastSession) setPanelOpen(true)
+  }, [pastSession])
 
   // ── agent log (run visibility) ─────────────────────────────────────────────
   const appendAgentLog = useCallback(
@@ -513,7 +575,7 @@ export function VoiceScreen() {
       sendAbortRef.current = abort
       try {
         const result = await sendVoiceMessage(text, {
-          sessionKey: 'main',
+          sessionKey: CURRENT_TALK,
           signal: abort.signal,
           onPartial: (partial) => {
             if (seq !== seqRef.current) return
@@ -601,6 +663,8 @@ export function VoiceScreen() {
           flash('Didn’t catch that — try again.', 2500)
           return
         }
+        // A send always lands in the current talk, so leave a past talk first.
+        if (pastSessionRef.current) backToCurrentTalk()
         addTurn('user', said)
         if (!panelOpen) setPanelOpen(true)
         void runTurn(said, seq)
@@ -613,7 +677,7 @@ export function VoiceScreen() {
         }, 1500)
       }
     },
-    [runTurn, addTurn, panelOpen, flash],
+    [runTurn, addTurn, panelOpen, flash, backToCurrentTalk],
   )
 
   const stopListening = useCallback(() => {
@@ -1059,10 +1123,10 @@ export function VoiceScreen() {
         <aside className="flex w-[340px] shrink-0 flex-col border-l border-[var(--theme-border)] bg-[var(--theme-panel)]">
           <div className="flex items-center justify-between border-b border-[var(--theme-border)] px-4 py-3">
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--theme-muted)]">
-              Conversation
+              {pastSession ? 'Past talk' : 'Conversation'}
             </h2>
             <div className="flex items-center gap-1">
-              {turns.length > 0 && (
+              {!pastSession && turns.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setTurns([])}
@@ -1082,16 +1146,39 @@ export function VoiceScreen() {
             </div>
           </div>
 
+          {pastSession && (
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--theme-border)] px-4 py-2 text-[11px] text-[var(--theme-muted)]">
+              <span>Read-only. Talking goes to the current talk.</span>
+              <Link
+                to="/voice"
+                search={{}}
+                className="shrink-0 font-medium text-[var(--theme-accent)] hover:underline"
+              >
+                Back to current talk
+              </Link>
+            </div>
+          )}
+
           <div
             ref={scrollRef}
             className="flex-1 space-y-2.5 overflow-y-auto px-4 py-4"
           >
-            {turns.length === 0 ? (
+            {pastSession && pastHistory.isPending ? (
               <p className="pt-6 text-center text-xs text-[var(--theme-muted)]">
-                Your transcript and Hermes’ replies will appear here.
+                Loading this talk…
+              </p>
+            ) : pastSession && pastHistory.isError ? (
+              <p className="pt-6 text-center text-xs text-[var(--theme-danger)]">
+                Could not load this talk.
+              </p>
+            ) : shownTurns.length === 0 ? (
+              <p className="pt-6 text-center text-xs text-[var(--theme-muted)]">
+                {pastSession
+                  ? 'This talk has no messages to show.'
+                  : 'Your transcript and Hermes’ replies will appear here.'}
               </p>
             ) : (
-              turns.map((turn) => (
+              shownTurns.map((turn) => (
                 <div
                   key={turn.id}
                   className={cn(
