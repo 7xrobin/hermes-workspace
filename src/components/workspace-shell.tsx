@@ -47,9 +47,14 @@ import { ClaudeReconnectBanner } from '@/components/claude-reconnect-banner'
 import { useMobileKeyboard } from '@/hooks/use-mobile-keyboard'
 import { SystemMetricsFooter } from '@/components/system-metrics-footer'
 import { CommandPalette } from '@/components/command-palette'
-import { VoiceOrb } from '@/components/voice-orb/voice-orb'
 import { useSettings } from '@/hooks/use-settings'
 // ActivityTicker moved to dashboard-only (too noisy for global header)
+
+const HermesLogView = lazy(() =>
+  import('@/components/terminal/hermes-log-view').then((m) => ({
+    default: m.HermesLogView,
+  })),
+)
 
 const TerminalWorkspace = lazy(() =>
   import('@/components/terminal/terminal-workspace').then((m) => ({
@@ -196,6 +201,9 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
   const activeFriendlyId = chatMatch ? chatMatch[1] : 'main'
   const isOnChatRoute = Boolean(chatMatch) || pathname === '/new'
   const isOnTerminalRoute = pathname.startsWith('/terminal')
+  // 'shell' = interactive PTY tabs, 'logs' = merged Hermes log stream showing
+  // what the agent and its subagents are actually doing.
+  const [terminalView, setTerminalView] = useState<'shell' | 'logs'>('shell')
   const isOnPlaygroundRoute = pathname === '/playground' || pathname.startsWith('/playground/')
   const isOnHermesWorldLandingRoute = pathname === '/hermes-world' || pathname.startsWith('/hermes-world/') || pathname === '/world' || pathname.startsWith('/world/')
   const isEmbeddedSurface =
@@ -414,12 +422,40 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
               {isMobile && isOnTerminalRoute && (
                 <MobilePageHeader title="Terminal" />
               )}
+              <div className="flex shrink-0 items-center gap-1 border-b border-primary-800 px-2 py-1">
+                {(
+                  [
+                    ['shell', 'Terminal'],
+                    ['logs', 'Hermes Log'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTerminalView(id)}
+                    className={
+                      terminalView === id
+                        ? 'rounded px-2.5 py-1 text-[11px] font-semibold text-[#ea580c]'
+                        : 'rounded px-2.5 py-1 text-[11px] text-primary-500 hover:text-primary-300'
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <div className="flex-1 min-h-0 overflow-hidden">
                 <Suspense fallback={null}>
-                  <TerminalWorkspace
-                    mode="fullscreen"
-                    panelVisible={isOnTerminalRoute}
-                  />
+                  {/* The shell stays mounted across view switches — unmounting
+                      it would kill the user's running PTY sessions. */}
+                  <div className={terminalView === 'shell' ? 'h-full' : 'hidden'}>
+                    <TerminalWorkspace
+                      mode="fullscreen"
+                      panelVisible={isOnTerminalRoute && terminalView === 'shell'}
+                    />
+                  </div>
+                  {terminalView === 'logs' && isOnTerminalRoute ? (
+                    <HermesLogView className="h-full" />
+                  ) : null}
                 </Suspense>
               </div>
               {/* Mobile input bar — only mount on the terminal route.
@@ -478,7 +514,6 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
         <SystemMetricsFooter leftOffsetPx={sidebarCollapsed ? 48 : 300} />
       ) : null}
       {!isChromeFreeSurface ? <CommandPalette pathname={pathname} sessions={sessions} /> : null}
-      {!isChromeFreeSurface && settings.voiceOrbEnabled ? <VoiceOrb /> : null}
     </>
   )
 }

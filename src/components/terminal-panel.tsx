@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -13,10 +13,19 @@ const TerminalWorkspace = lazy(() =>
   })),
 )
 
+const HermesLogView = lazy(() =>
+  import('@/components/terminal/hermes-log-view').then((m) => ({
+    default: m.HermesLogView,
+  })),
+)
+
 const MAX_VIEWPORT_RATIO = 0.6
 
 export function TerminalPanel() {
   const navigate = useNavigate()
+  // 'shell' = interactive terminal tabs, 'logs' = merged Hermes log stream
+  // (what the agent and its subagents are actually doing).
+  const [view, setView] = useState<'shell' | 'logs'>('shell')
   const isPanelOpen = useTerminalPanelStore((state) => state.isPanelOpen)
   const panelHeight = useTerminalPanelStore((state) => state.panelHeight)
   const setPanelOpen = useTerminalPanelStore((state) => state.setPanelOpen)
@@ -116,22 +125,50 @@ export function TerminalPanel() {
             role="separator"
             aria-label="Resize terminal panel"
           />
-          <div className="h-full pt-1">
-            <Suspense
-              fallback={
-                <div className="flex h-full items-center justify-center text-xs text-primary-500">
-                  Loading terminal…
+          <div className="flex h-full flex-col pt-1">
+            <div className="flex shrink-0 items-center gap-1 border-b border-primary-300 px-2 py-1">
+              {(
+                [
+                  ['shell', 'Terminal'],
+                  ['logs', 'Hermes Log'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setView(id)}
+                  className={
+                    view === id
+                      ? 'rounded px-2.5 py-1 text-[11px] font-semibold text-[#ea580c]'
+                      : 'rounded px-2.5 py-1 text-[11px] text-primary-500 hover:text-primary-300'
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="min-h-0 flex-1">
+              <Suspense
+                fallback={
+                  <div className="flex h-full items-center justify-center text-xs text-primary-500">
+                    Loading…
+                  </div>
+                }
+              >
+                {/* The shell stays mounted across view switches — unmounting it
+                    would kill the user's running PTY sessions. */}
+                <div className={view === 'shell' ? 'h-full' : 'hidden'}>
+                  <TerminalWorkspace
+                    mode="panel"
+                    panelVisible={isPanelOpen && view === 'shell'}
+                    onMinimizePanel={handleMinimize}
+                    onMaximizePanel={handleMaximize}
+                    onClosePanel={handleClose}
+                  />
                 </div>
-              }
-            >
-              <TerminalWorkspace
-                mode="panel"
-                panelVisible={isPanelOpen}
-                onMinimizePanel={handleMinimize}
-                onMaximizePanel={handleMaximize}
-                onClosePanel={handleClose}
-              />
-            </Suspense>
+                {view === 'logs' ? <HermesLogView className="h-full" /> : null}
+              </Suspense>
+            </div>
           </div>
         </motion.section>
       ) : null}

@@ -19,6 +19,10 @@ const WorkerIdSchema = z
 
 export const SwarmRosterWorkerSchema = z.object({
   id: WorkerIdSchema,
+  // Disabled workers stay in the roster (definitions are preserved and still
+  // browsable) but are never dispatched to and render as inactive in the UI.
+  // Defaults true so an entry without the key keeps its current behaviour.
+  enabled: z.boolean().default(true),
   name: z.string().default(''),
   role: z.string().default('Worker'),
   specialty: z.string().default(''),
@@ -32,6 +36,17 @@ export const SwarmRosterWorkerSchema = z.object({
   pluginToolsets: z.array(z.string()).default([]),
   mcpServers: z.array(z.string()).default([]),
   wrapper: z.string().optional(),
+  // How this worker's work actually gets executed. Declared here so the
+  // roster is the single source of truth for "who runs the code" — without
+  // it a reader cannot tell an orchestrator apart from an implementer.
+  executor: z
+    .object({
+      kind: z.enum(['claude-code', 'hermes-agent', 'none']).default('none'),
+      cli: z.string().optional(),
+      mode: z.string().optional(),
+      notes: z.string().optional(),
+    })
+    .optional(),
   capabilities: z.array(z.string()).default([]),
   defaultCwd: z.string().optional(),
   preferredTaskTypes: z.array(z.string()).default([]),
@@ -97,15 +112,22 @@ export function fallbackRoster(ids: Array<string> = []): SwarmRoster {
     version: 1,
     workers: ids.map((id) => ({
       id,
+      enabled: true,
       name: id.replace(/^swarm/i, 'Swarm'),
       role: defaultRoleFromId(id),
       specialty: '',
       model: 'Worker',
       mission: 'Awaiting orchestrator dispatch.',
+      modes: [],
+      tools: [],
       skills: [],
+      plugins: [],
+      pluginToolsets: [],
+      mcpServers: [],
       capabilities: [],
       defaultCwd: undefined,
       preferredTaskTypes: [],
+      greenlightRequiredFor: [],
       maxConcurrentTasks: 1,
       acceptsBroadcast: true,
       reviewRequired: false,
@@ -153,6 +175,16 @@ export function upsertSwarmRosterWorker(input: SwarmRosterUpsert, ids: Array<str
 
 export function rosterByWorkerId(ids: Array<string> = []): Map<string, SwarmRosterWorker> {
   return new Map(readSwarmRoster(ids).workers.map((worker) => [worker.id, worker]))
+}
+
+/** Workers that may actually be dispatched to. Disabled entries keep their
+ *  definition on disk but are excluded from every execution path. */
+export function activeSwarmWorkers(ids: Array<string> = []): Array<SwarmRosterWorker> {
+  return readSwarmRoster(ids).workers.filter((worker) => worker.enabled)
+}
+
+export function isSwarmWorkerEnabled(workerId: string, ids: Array<string> = []): boolean {
+  return rosterByWorkerId(ids).get(workerId)?.enabled ?? false
 }
 
 export function resolveSwarmWorkerDisplayName(workerId: string, worker?: Pick<SwarmRosterWorker, 'name'> | null): string {

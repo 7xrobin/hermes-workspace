@@ -1500,17 +1500,6 @@ function AppearanceContent() {
           />
         </Row>
 
-        <Row
-          label="Voice orb"
-          description="Push-to-talk mic in the top bar — hold to speak into the active chat, hear replies read aloud (Hermes local Whisper + Edge TTS)."
-        >
-          <Switch
-            checked={settings.voiceOrbEnabled}
-            onCheckedChange={(c) => updateSettings({ voiceOrbEnabled: c })}
-            aria-label="Enable voice orb"
-          />
-        </Row>
-
         {/* Mobile chat nav removed — not relevant for Hermes */}
       </div>
     </div>
@@ -1534,7 +1523,7 @@ const ENTERPRISE_THEMES = THEMES.map((theme) => ({
           bg: '#041C1C',
           panel: '#06282A',
           border: 'rgba(255,230,203,0.2)',
-          accent: '#FFAC02',
+          accent: '#FF6B9D',
           text: '#FFE6CB',
         }
       : theme.id === 'claude-nous-light'
@@ -1542,7 +1531,7 @@ const ENTERPRISE_THEMES = THEMES.map((theme) => ({
             bg: '#F8FAF8',
             panel: '#FBFDFB',
             border: 'rgba(30,74,92,0.18)',
-            accent: '#2557B7',
+            accent: '#DB2777',
             text: '#16315F',
           }
         : theme.id === 'matrix'

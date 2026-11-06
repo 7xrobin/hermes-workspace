@@ -256,12 +256,20 @@ async function configuredDefaultWorkspace(): Promise<{
     terminal && typeof terminal === 'object' && !Array.isArray(terminal)
       ? readString((terminal as Record<string, unknown>).cwd)
       : ''
+  // Hermes config allows `workspace: <path>` or `workspace: { directory: <path> }`.
+  const workspaceCfg = cfg.workspace
+  const configWorkspace =
+    workspaceCfg &&
+    typeof workspaceCfg === 'object' &&
+    !Array.isArray(workspaceCfg)
+      ? readString((workspaceCfg as Record<string, unknown>).directory)
+      : readString(workspaceCfg)
 
   return firstValidDirectory([
     { path: process.env.HERMES_WORKSPACE_DIR ?? '', source: 'env' },
     { path: process.env.CLAUDE_WORKSPACE_DIR ?? '', source: 'env' },
     { path: process.env.HERMES_WEBUI_DEFAULT_WORKSPACE ?? '', source: 'env' },
-    { path: readString(cfg.workspace), source: 'config.workspace' },
+    { path: configWorkspace, source: 'config.workspace' },
     {
       path: readString(cfg.default_workspace),
       source: 'config.default_workspace',

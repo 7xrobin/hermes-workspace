@@ -4,7 +4,6 @@ import {
   BrainIcon,
   Building01Icon,
   Cancel01Icon,
-  Castle02Icon,
   Chat01Icon,
   Clock01Icon,
   CommandLineIcon,
@@ -12,6 +11,7 @@ import {
   File01Icon,
   McpServerIcon,
   Menu01Icon,
+  Mic01Icon,
   PuzzleIcon,
   Rocket01Icon,
   Settings01Icon,
@@ -30,6 +30,13 @@ import { useSettingsStore } from '@/hooks/use-settings'
 
 export const MOBILE_HAMBURGER_NAV_ITEMS = [
   {
+    id: 'voice',
+    label: 'Hermes Agent',
+    icon: Mic01Icon,
+    to: '/voice',
+    match: (p: string) => p.startsWith('/voice'),
+  },
+  {
     id: 'chat',
     label: 'Chat',
     icon: Chat01Icon,
@@ -42,13 +49,6 @@ export const MOBILE_HAMBURGER_NAV_ITEMS = [
     icon: DashboardSquare01Icon,
     to: '/dashboard',
     match: (p: string) => p.startsWith('/dashboard'),
-  },
-  {
-    id: 'playground',
-    label: 'HermesWorld',
-    icon: Castle02Icon,
-    to: '/playground',
-    match: (p: string) => p.startsWith('/playground'),
   },
   {
     id: 'terminal',

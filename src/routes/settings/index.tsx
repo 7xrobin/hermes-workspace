@@ -118,14 +118,14 @@ const THEME_PREVIEWS: Record<
     bg: '#031a1a',
     panel: '#082224',
     border: 'rgba(255,255,255,0.12)',
-    accent: '#ffac02',
+    accent: '#ff6b9d',
     text: '#f8f1e3',
   },
   'claude-nous-light': {
     bg: '#F8FAF8',
     panel: '#FBFDFB',
     border: 'rgba(30,74,92,0.18)',
-    accent: '#2557B7',
+    accent: '#DB2777',
     text: '#16315F',
   },
   'claude-official': {

@@ -5,7 +5,6 @@ import {
   ArrowRight01Icon,
   BrainIcon,
   Building01Icon,
-  Castle02Icon,
   Chat01Icon,
   CheckListIcon,
   Clock01Icon,
@@ -14,6 +13,7 @@ import {
   File01Icon,
   McpServerIcon,
   MessageMultiple01Icon,
+  Mic01Icon,
   Moon02Icon,
   PencilEdit02Icon,
   PuzzleIcon,
@@ -141,7 +141,6 @@ type ChatSidebarProps = {
 type NavItemDef = {
   kind: 'link' | 'button'
   to?: string
-  search?: Record<string, unknown>
   hash?: string
   icon: unknown
   label: string
@@ -254,7 +253,6 @@ function NavItem({
               render={
                 <Link
                   to={item.to}
-                  search={item.search}
                   hash={item.hash}
                   onClick={handleSelect}
                   className={cls}
@@ -272,7 +270,6 @@ function NavItem({
     return (
       <Link
         to={item.to}
-        search={item.search}
         hash={item.hash}
         onClick={handleSelect}
         className={cls}
@@ -578,7 +575,6 @@ function ChatSidebarComponent({
   const isSkillsActive = pathname === '/skills'
   const isMcpActive = pathname === '/mcp'
   const isFilesActive = pathname === '/files'
-  const isPlaygroundActive = pathname === '/playground'
   const isAgoraActive = pathname === '/agora'
   const isTerminalActive = pathname === '/terminal'
   const isJobsActive = pathname === '/jobs'
@@ -786,6 +782,13 @@ function ChatSidebarComponent({
   const mainItems: Array<NavItemDef> = [
     {
       kind: 'link',
+      to: '/voice',
+      icon: Mic01Icon,
+      label: 'Hermes Agent',
+      active: pathname === '/voice',
+    },
+    {
+      kind: 'link',
       to: '/dashboard',
       icon: DashboardSquare01Icon,
       label: t('nav.dashboard'),
@@ -798,7 +801,6 @@ function ChatSidebarComponent({
       label: t('nav.chat'),
       active: isChatActive,
     },
-
     {
       kind: 'link',
       to: '/files',
@@ -1042,46 +1044,6 @@ function ChatSidebarComponent({
               className="size-5 shrink-0"
             />
             <span>New Session</span>
-          </Link>
-        </div>
-      )}
-
-      {/* ── HermesWorld featured link (gold castle, NEW badge) ────── */}
-      {/* Hide when VITE_HERMESWORLD_ENABLED is explicitly '0' */}
-      {!isVisuallyCollapsed &&
-        (import.meta as any).env?.VITE_HERMESWORLD_ENABLED !== '0' && (
-        <div className="px-2 pb-2">
-          <Link
-            to="/playground"
-            onClick={() => onSelectSession?.()}
-            className={cn(
-              buttonVariants({ variant: 'ghost', size: 'sm' }),
-              'group w-full justify-start gap-2.5 px-3 py-2 text-primary-900 hover:bg-primary-200 dark:hover:bg-primary-800',
-              isPlaygroundActive &&
-                'bg-accent-500/10 text-accent-500 hover:bg-accent-50 dark:hover:bg-accent-900/300/15',
-            )}
-            data-tour="hermesworld"
-          >
-            <HugeiconsIcon
-              icon={Castle02Icon}
-              size={20}
-              strokeWidth={1.5}
-              className="size-5 shrink-0"
-              style={{ color: '#facc15' }}
-            />
-            <span>HermesWorld</span>
-            <span
-              className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-bold leading-none"
-              style={{
-                background:
-                  'linear-gradient(180deg, #fde68a 0%, #fbbf24 50%, #d4a017 100%)',
-                color: '#0b1320',
-                boxShadow: '0 0 8px rgba(250,204,21,0.4)',
-                letterSpacing: '0.08em',
-              }}
-            >
-              NEW
-            </span>
           </Link>
         </div>
       )}

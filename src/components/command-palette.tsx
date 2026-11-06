@@ -12,6 +12,7 @@ import {
   File01Icon,
   FolderLibraryIcon,
   McpServerIcon,
+  Mic01Icon,
   Moon02Icon,
   PuzzleIcon,
   Settings01Icon,
@@ -177,6 +178,15 @@ export function CommandPalette({ pathname, sessions }: CommandPaletteProps) {
         shortcut: 'Go',
         icon: Chat01Icon,
         onSelect: () => void navigate({ to: '/chat' }),
+      },
+      {
+        id: 'screen-voice',
+        group: 'Screens',
+        label: 'Hermes Agent',
+        keywords: 'hermes agent voice talk speak microphone jarvis orb hands-free tts stt',
+        shortcut: 'Go',
+        icon: Mic01Icon,
+        onSelect: () => void navigate({ to: '/voice' }),
       },
       {
         id: 'screen-projects',

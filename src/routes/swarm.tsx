@@ -4,6 +4,26 @@ import { Swarm2Screen } from '@/screens/swarm2/swarm2-screen'
 
 export const Route = createFileRoute('/swarm')({
   ssr: false,
+  // `?worker=<id>` lets other surfaces deep-link to a specific worker's
+  // definition — e.g. the "agent in charge" badge on the Hermes Agent screen.
+  // `embed`/`mode` are shell-wide params (see workspace-shell) and must be
+  // preserved here, or narrowing this route's search type breaks their use.
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { worker?: string; embed?: string; mode?: string } => {
+    const pick = (key: string) => {
+      const value = search[key]
+      return typeof value === 'string' && value.trim() ? value.trim() : undefined
+    }
+    const out: { worker?: string; embed?: string; mode?: string } = {}
+    const worker = pick('worker')
+    const embed = pick('embed')
+    const mode = pick('mode')
+    if (worker) out.worker = worker
+    if (embed) out.embed = embed
+    if (mode) out.mode = mode
+    return out
+  },
   component: function SwarmRoute() {
     usePageTitle('Swarm')
     return <Swarm2Screen />

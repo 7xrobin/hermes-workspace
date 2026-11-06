@@ -8,6 +8,7 @@ import {
   FolderLibraryIcon,
   McpServerIcon,
   MessageMultiple01Icon,
+  Mic01Icon,
   Moon02Icon,
   PuzzleIcon,
   Settings01Icon,
@@ -33,6 +34,7 @@ const SYSTEM_ITEMS: Array<OverflowItem> = [
 ]
 
 const CLAUDE_ITEMS: Array<OverflowItem> = [
+  { icon: Mic01Icon, label: 'Hermes Agent', to: '/voice' },
   { icon: MessageMultiple01Icon, label: 'Chat', to: '/chat' },
   { icon: PuzzleIcon, label: 'Skills', to: '/skills' },
   { icon: McpServerIcon, label: 'MCP', to: '/mcp' },

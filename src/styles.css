@@ -1153,8 +1153,8 @@ code {
 
 /* ============================================================
    Hermes Nous — matches nousresearch.com/hermes-agent chrome
-   Dark:  deep teal #041C1C background, cream #ffe6cb accent
-   Light: warm parchment, deep teal text, amber #ffac02 accent
+   Dark:  deep teal #041C1C background, cream #ffe6cb text, pink #ff6b9d accent
+   Light: warm parchment, deep teal text, pink #db2777 accent
    ============================================================ */
 
 [data-theme='claude-nous'] {
@@ -1171,13 +1171,13 @@ code {
   --theme-shadow-2: 0 6px 16px rgba(0, 0, 0, 0.48);
   --theme-shadow-3: 0 16px 36px rgba(0, 0, 0, 0.58);
   --theme-glass: rgba(4, 28, 28, 0.88);
-  --theme-focus: #ffac02;
-  --theme-accent: #ffac02;
-  --theme-accent-secondary: #ffe6cb;
-  --theme-accent-subtle: rgba(255, 172, 2, 0.12);
-  --theme-accent-border: rgba(255, 172, 2, 0.28);
-  --theme-active: #ffac02;
-  --theme-link: #ffe6cb;
+  --theme-focus: #ff6b9d;
+  --theme-accent: #ff6b9d;
+  --theme-accent-secondary: #ffb3cc;
+  --theme-accent-subtle: rgba(255, 107, 157, 0.12);
+  --theme-accent-border: rgba(255, 107, 157, 0.28);
+  --theme-active: #ff6b9d;
+  --theme-link: #ffb3cc;
   --theme-success: #8fff89;
   --theme-warning: #ffac02;
   --theme-danger: #fb2c36;
@@ -1185,7 +1185,7 @@ code {
   --theme-header-bg: #041c1c;
   --theme-header-border: rgba(255, 230, 203, 0.2);
   --chat-user-bg: #08302d;
-  --chat-user-border: rgba(255, 172, 2, 0.28);
+  --chat-user-border: rgba(255, 107, 157, 0.28);
   --chat-user-foreground: #ffe6cb;
   --chat-assistant-bg: #06282a;
   --chat-assistant-border: rgba(255, 230, 203, 0.1);
@@ -1217,13 +1217,13 @@ code {
   --theme-shadow-2: 0 1px 2px rgba(22, 49, 95, 0.03);
   --theme-shadow-3: 0 8px 24px rgba(22, 49, 95, 0.05);
   --theme-glass: rgba(248, 250, 248, 0.92);
-  --theme-focus: #2557b7;
-  --theme-accent: #2557b7;
-  --theme-accent-secondary: #3f6fca;
-  --theme-accent-subtle: rgba(37, 87, 183, 0.07);
-  --theme-accent-border: rgba(37, 87, 183, 0.18);
-  --theme-active: #2557b7;
-  --theme-link: #2557b7;
+  --theme-focus: #db2777;
+  --theme-accent: #db2777;
+  --theme-accent-secondary: #ec4899;
+  --theme-accent-subtle: rgba(219, 39, 119, 0.07);
+  --theme-accent-border: rgba(219, 39, 119, 0.18);
+  --theme-active: #db2777;
+  --theme-link: #db2777;
   --theme-success: #4f7c64;
   --theme-warning: #9c6b2f;
   --theme-danger: #a24b4b;
@@ -1231,7 +1231,7 @@ code {
   --theme-header-bg: #f2f6f4;
   --theme-header-border: rgba(30, 74, 92, 0.16);
   --chat-user-bg: #eef2f6;
-  --chat-user-border: rgba(37, 87, 183, 0.18);
+  --chat-user-border: rgba(219, 39, 119, 0.18);
   --chat-user-foreground: #16315f;
   --chat-assistant-bg: #f7faf8;
   --chat-assistant-border: rgba(30, 74, 92, 0.1);

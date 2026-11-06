@@ -179,6 +179,8 @@ type HealthData = {
 
 type SwarmRosterWorker = {
   id: string
+  /** false = defined in swarm.yaml but not part of the live swarm. */
+  enabled?: boolean
   name: string
   role: string
   specialty?: string
@@ -1145,7 +1147,16 @@ export function Swarm2Screen() {
     return map
   }, [runtimeQuery.data])
   const members = useMemo(() => {
-    const merged = sortSwarmMembers(crew, roomIds).map((member) => {
+    // A worker explicitly disabled in swarm.yaml keeps its definition on disk
+    // but must not appear as part of the live swarm — showing it implies it can
+    // be dispatched to, which is exactly the confusion the flag exists to end.
+    const isDisabled = (id: string) =>
+      rosterQuery.data?.some((worker) => worker.id === id && worker.enabled === false) ?? false
+
+    const merged = sortSwarmMembers(
+      crew.filter((member) => !isDisabled(member.id)),
+      roomIds,
+    ).map((member) => {
       const runtime = runtimeByWorker.get(member.id)
       const roster = rosterQuery.data?.find((worker) => worker.id === member.id)
       return {
@@ -1161,7 +1172,7 @@ export function Swarm2Screen() {
     })
     const seen = new Set(merged.map((member) => member.id))
     const extras = (rosterQuery.data ?? [])
-      .filter((worker) => !seen.has(worker.id))
+      .filter((worker) => !seen.has(worker.id) && worker.enabled !== false)
       .map((worker) => ({
         id: worker.id,
         displayName: worker.name || worker.id,
