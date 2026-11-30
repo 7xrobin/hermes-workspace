@@ -6,6 +6,7 @@
  *
  *   GET /api/nightly                  → list of nights, newest first
  *   GET /api/nightly?date=YYYY-MM-DD  → that night's run.json + each report
+ *   POST /api/nightly { enabled }     → switch the job on/off (flag file)
  *
  * Safety rails (spec 0001 §"Nightly page"):
  *  - auth first (401), like every other AI-OS route.
@@ -22,6 +23,7 @@ import fs from 'node:fs/promises'
 import { createFileRoute } from '@tanstack/react-router'
 import { json } from '@tanstack/react-start'
 import { isAuthenticated } from '../../server/auth-middleware'
+import { requireJsonContentType } from '../../server/rate-limit'
 import type { Dirent } from 'node:fs'
 
 export const NIGHTLY_ROOT = path.join(
@@ -31,6 +33,16 @@ export const NIGHTLY_ROOT = path.join(
   'ops',
   'logs',
   'nightly',
+)
+
+/** While this file exists, ops/nightly/kyron-nightly.sh exits without running. */
+export const NIGHTLY_OFF_FLAG = path.join(
+  os.homedir(),
+  'Dev',
+  'AI-OS',
+  'ops',
+  'run',
+  'kyron-nightly.off',
 )
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -249,6 +261,28 @@ export async function loadNight(
   }
 }
 
+export async function isNightlyEnabled(flag: string): Promise<boolean> {
+  try {
+    await fs.lstat(flag)
+    return false
+  } catch {
+    return true
+  }
+}
+
+/** Switch the nightly job on (remove the flag) or off (create it). */
+export async function setNightlyEnabled(
+  flag: string,
+  enabled: boolean,
+): Promise<void> {
+  if (enabled) {
+    await fs.rm(flag, { force: true })
+    return
+  }
+  await fs.mkdir(path.dirname(flag), { recursive: true })
+  await fs.writeFile(flag, `switched off ${new Date().toISOString()}\n`, 'utf-8')
+}
+
 export const Route = createFileRoute('/api/nightly')({
   server: {
     handlers: {
@@ -261,6 +295,7 @@ export const Route = createFileRoute('/api/nightly')({
         if (date === null) {
           return json({
             root: NIGHTLY_ROOT,
+            enabled: await isNightlyEnabled(NIGHTLY_OFF_FLAG),
             nights: await listNights(NIGHTLY_ROOT),
             checkedAt: Date.now(),
           })
@@ -271,6 +306,23 @@ export const Route = createFileRoute('/api/nightly')({
           return json({ error: result.error }, { status: result.status })
         }
         return json({ root: NIGHTLY_ROOT, night: result.night })
+      },
+      // POST { enabled: boolean } → switch the 02:00 job on or off.
+      POST: async ({ request }) => {
+        if (!isAuthenticated(request)) {
+          return json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        const csrfCheck = requireJsonContentType(request)
+        if (csrfCheck) return csrfCheck
+
+        const body = (await request.json().catch(() => null)) as {
+          enabled?: unknown
+        } | null
+        if (typeof body?.enabled !== 'boolean') {
+          return json({ error: 'enabled must be a boolean' }, { status: 400 })
+        }
+        await setNightlyEnabled(NIGHTLY_OFF_FLAG, body.enabled)
+        return json({ enabled: await isNightlyEnabled(NIGHTLY_OFF_FLAG) })
       },
     },
   },

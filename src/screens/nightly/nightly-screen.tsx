@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
   Alert02Icon,
@@ -30,6 +30,7 @@ type NightSummary = {
 }
 type ListResponse = {
   root: string
+  enabled: boolean
   nights: Array<NightSummary>
   checkedAt: number
 }
@@ -200,6 +201,59 @@ const MD_COMPONENTS: Components = {
 const CARD =
   'rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] p-4'
 
+// ── On/off switch ────────────────────────────────────────────────────────────
+function NightlySwitch({ enabled }: { enabled: boolean | undefined }) {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: async (next: boolean) => {
+      const res = await fetch('/api/nightly', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: next }),
+      })
+      if (!res.ok) throw new Error(`nightly api ${res.status}`)
+      return (await res.json()) as { enabled: boolean }
+    },
+    onSuccess: ({ enabled: next }) => {
+      queryClient.setQueryData<ListResponse>(['ai-os', 'nightly'], (old) =>
+        old ? { ...old, enabled: next } : old,
+      )
+    },
+  })
+  const on = enabled === true
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={enabled === undefined || mutation.isPending}
+      onClick={() => mutation.mutate(!on)}
+      title={
+        mutation.isError
+          ? `Couldn’t switch: ${mutation.error.message}`
+          : on
+            ? 'The 02:00 run is on. Click to switch it off.'
+            : 'The 02:00 run is off. Click to switch it on.'
+      }
+      className="inline-flex items-center gap-2 rounded-lg border border-[var(--theme-border)] bg-[var(--theme-card)] px-3 py-1.5 text-xs font-medium text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-card2)] disabled:opacity-50"
+    >
+      <span
+        className={`relative inline-block h-4 w-7 rounded-full transition-colors ${
+          on ? 'bg-[var(--theme-success)]' : 'bg-[var(--theme-border)]'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 size-3 rounded-full bg-white transition-all ${
+            on ? 'left-3.5' : 'left-0.5'
+          }`}
+        />
+      </span>
+      {mutation.isError ? 'Error' : on ? 'Nightly on' : 'Nightly off'}
+    </button>
+  )
+}
+
 // ── Night list ───────────────────────────────────────────────────────────────
 function NightList({ onOpen }: { onOpen: (date: string) => void }) {
   const query = useQuery<ListResponse>({
@@ -214,7 +268,14 @@ function NightList({ onOpen }: { onOpen: (date: string) => void }) {
         subtitle={`${query.data?.root ?? '~/Dev/AI-OS/ops/logs/nightly'} · Kyron nightly autopilot`}
         onRefresh={() => query.refetch()}
         refreshing={query.isFetching}
+        actions={<NightlySwitch enabled={query.data?.enabled} />}
       />
+      {query.data && !query.data.enabled && (
+        <div className="rounded-xl border border-amber-300 bg-amber-100 px-4 py-3 text-sm text-amber-700">
+          Nightly is switched off. The 02:00 job starts and exits at once
+          until you switch it back on.
+        </div>
+      )}
       {query.isLoading && <Placeholder text="Reading nightly runs…" />}
       {query.isError && (
         <ErrorBox text={`Couldn’t load nights: ${query.error.message}`} />
@@ -431,12 +492,14 @@ function Header({
   onRefresh,
   refreshing,
   onBack,
+  actions,
 }: {
   title?: string
   subtitle: string
   onRefresh: () => void
   refreshing: boolean
   onBack?: () => void
+  actions?: React.ReactNode
 }) {
   return (
     <div className="flex items-center gap-3">
@@ -460,6 +523,7 @@ function Header({
         </h1>
         <p className="truncate text-xs text-[var(--theme-muted)]">{subtitle}</p>
       </div>
+      {actions}
       <button
         type="button"
         onClick={onRefresh}

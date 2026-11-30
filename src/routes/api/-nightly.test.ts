@@ -2,7 +2,12 @@ import os from 'node:os'
 import path from 'node:path'
 import fs from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { listNights, loadNight } from './nightly'
+import {
+  isNightlyEnabled,
+  listNights,
+  loadNight,
+  setNightlyEnabled,
+} from './nightly'
 
 let tempRoot = ''
 let nightlyRoot = ''
@@ -211,5 +216,18 @@ describe('loadNight', () => {
       ok: true,
       night: { date: '2026-11-05', status: 'unreadable', run: null, repos: [] },
     })
+  })
+})
+
+describe('nightly on/off flag', () => {
+  it('is on without the flag, off with it, and switches both ways', async () => {
+    const flag = path.join(tempRoot, 'run', 'kyron-nightly.off')
+    expect(await isNightlyEnabled(flag)).toBe(true)
+    await setNightlyEnabled(flag, false)
+    expect(await isNightlyEnabled(flag)).toBe(false)
+    await setNightlyEnabled(flag, true)
+    expect(await isNightlyEnabled(flag)).toBe(true)
+    await setNightlyEnabled(flag, true)
+    expect(await isNightlyEnabled(flag)).toBe(true)
   })
 })
