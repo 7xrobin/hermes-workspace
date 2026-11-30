@@ -96,8 +96,37 @@ function tryJson(text: string | null | undefined): unknown {
   try {
     return JSON.parse(text)
   } catch {
-    return undefined
+    // Hermes may append text after a tool result's JSON
+    // (e.g. "[Subdirectory context discovered: …]", message 2103).
+    const head = leadingJson(text)
+    if (head === null) return undefined
+    try {
+      return JSON.parse(head)
+    } catch {
+      return undefined
+    }
   }
+}
+
+/** The JSON object or array at the start of `text`, without what follows. */
+function leadingJson(text: string): string | null {
+  const start = text.search(/\S/)
+  if (start < 0 || (text[start] !== '{' && text[start] !== '[')) return null
+  let depth = 0
+  let inString = false
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i]
+    if (inString) {
+      if (ch === '\\') i++
+      else if (ch === '"') inString = false
+    } else if (ch === '"') inString = true
+    else if (ch === '{' || ch === '[') depth++
+    else if (ch === '}' || ch === ']') {
+      depth--
+      if (depth === 0) return text.slice(start, i + 1)
+    }
+  }
+  return null
 }
 
 function asNumber(value: unknown): number | undefined {

@@ -255,6 +255,63 @@ describe('buildTimeline', () => {
     expect(tools[0]).toMatchObject({ count: 2, byName: { process: 2 } })
   })
 
+  it('reads the proc id when text follows the start JSON (message 2103–2107)', () => {
+    const start = 1795627971.142698
+    const items = buildTimeline([
+      call(2102, start, [
+        {
+          id: 'call_fb7e3a37c8aa4c7fb41025cd',
+          name: 'terminal',
+          args: {
+            background: true,
+            command:
+              "cd /Users/robin/Dev/Projects/kyron/kyron-app && claude -p 'TASK: Debug why the Optimize screen shows no tips.' --output-format json",
+          },
+        },
+      ]),
+      toolResult(
+        2103,
+        start + 0.1,
+        'call_fb7e3a37c8aa4c7fb41025cd',
+        'terminal',
+        `${JSON.stringify({
+          output: 'Background process started',
+          session_id: 'proc_c017f397779d',
+          pid: 50140,
+          exit_code: 0,
+          error: null,
+          notify_on_complete: true,
+        })}\n\n[Subdirectory context discovered: Dev/Projects/kyron/kyron-app/CLAUDE.md] # kyron-app {not json`,
+      ),
+      call(2106, start + 54, [
+        {
+          id: 'call_472a7bdc94004f80a33ec07c',
+          name: 'process',
+          args: { action: 'log', limit: 5, session_id: 'proc_c017f397779d' },
+        },
+      ]),
+      toolResult(2107, start + 54.2, 'call_472a7bdc94004f80a33ec07c', 'process', {
+        session_id: 'proc_c017f397779d',
+        status: 'exited',
+        output: `(eval):1: can't change option: zle\n${JSON.stringify({
+          type: 'result',
+          is_error: false,
+          result: 'I found the cause.',
+          total_cost_usd: 0.55,
+          session_id: '9426095a-40df-4718-9370-3222b441820b',
+        })}`,
+      }),
+    ])
+    const [run] = runs(items)
+    expect(run).toMatchObject({
+      procId: 'proc_c017f397779d',
+      status: 'done',
+      answer: 'I found the cause.',
+      costUsd: 0.55,
+      repo: 'kyron-app',
+    })
+  })
+
   it('resolves a background run only by an "exited" notice; prompt from a file (2151–2154)', () => {
     const items = buildTimeline([fileCall, fileStart, reply, exitedNotice])
     expect(items.map((i) => i.kind)).toEqual(['claude-run', 'reply'])
