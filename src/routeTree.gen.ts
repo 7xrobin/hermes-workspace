@@ -18,6 +18,7 @@ import { Route as Swarm2RouteImport } from './routes/swarm2'
 import { Route as SwarmRouteImport } from './routes/swarm'
 import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SessionsRouteImport } from './routes/sessions'
 import { Route as ReserveRouteImport } from './routes/reserve'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ProfilesRouteImport } from './routes/profiles'
@@ -94,6 +95,7 @@ import { Route as ApiLocalProvidersRouteImport } from './routes/api/local-provid
 import { Route as ApiIntegrationsRouteImport } from './routes/api/integrations'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiHermesTasksRouteImport } from './routes/api/hermes-tasks'
+import { Route as ApiHermesSessionsRouteImport } from './routes/api/hermes-sessions'
 import { Route as ApiHermesLogsRouteImport } from './routes/api/hermes-logs'
 import { Route as ApiHermesConfigRouteImport } from './routes/api/hermes-config'
 import { Route as ApiGatewayStatusRouteImport } from './routes/api/gateway-status'
@@ -221,6 +223,11 @@ const SkillsRoute = SkillsRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SessionsRoute = SessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReserveRoute = ReserveRouteImport.update({
@@ -602,6 +609,11 @@ const ApiHistoryRoute = ApiHistoryRouteImport.update({
 const ApiHermesTasksRoute = ApiHermesTasksRouteImport.update({
   id: '/api/hermes-tasks',
   path: '/api/hermes-tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHermesSessionsRoute = ApiHermesSessionsRouteImport.update({
+  id: '/api/hermes-sessions',
+  path: '/api/hermes-sessions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHermesLogsRoute = ApiHermesLogsRouteImport.update({
@@ -1046,6 +1058,7 @@ export interface FileRoutesByFullPath {
   '/profiles': typeof ProfilesRoute
   '/projects': typeof ProjectsRoute
   '/reserve': typeof ReserveRouteWithChildren
+  '/sessions': typeof SessionsRoute
   '/settings': typeof SettingsRouteWithChildren
   '/skills': typeof SkillsRoute
   '/swarm': typeof SwarmRoute
@@ -1079,6 +1092,7 @@ export interface FileRoutesByFullPath {
   '/api/gateway-status': typeof ApiGatewayStatusRoute
   '/api/hermes-config': typeof ApiHermesConfigRoute
   '/api/hermes-logs': typeof ApiHermesLogsRoute
+  '/api/hermes-sessions': typeof ApiHermesSessionsRoute
   '/api/hermes-tasks': typeof ApiHermesTasksRouteWithChildren
   '/api/history': typeof ApiHistoryRoute
   '/api/integrations': typeof ApiIntegrationsRoute
@@ -1216,6 +1230,7 @@ export interface FileRoutesByTo {
   '/profiles': typeof ProfilesRoute
   '/projects': typeof ProjectsRoute
   '/reserve': typeof ReserveRouteWithChildren
+  '/sessions': typeof SessionsRoute
   '/skills': typeof SkillsRoute
   '/swarm': typeof SwarmRoute
   '/swarm2': typeof Swarm2Route
@@ -1248,6 +1263,7 @@ export interface FileRoutesByTo {
   '/api/gateway-status': typeof ApiGatewayStatusRoute
   '/api/hermes-config': typeof ApiHermesConfigRoute
   '/api/hermes-logs': typeof ApiHermesLogsRoute
+  '/api/hermes-sessions': typeof ApiHermesSessionsRoute
   '/api/hermes-tasks': typeof ApiHermesTasksRouteWithChildren
   '/api/history': typeof ApiHistoryRoute
   '/api/integrations': typeof ApiIntegrationsRoute
@@ -1386,6 +1402,7 @@ export interface FileRoutesById {
   '/profiles': typeof ProfilesRoute
   '/projects': typeof ProjectsRoute
   '/reserve': typeof ReserveRouteWithChildren
+  '/sessions': typeof SessionsRoute
   '/settings': typeof SettingsRouteWithChildren
   '/skills': typeof SkillsRoute
   '/swarm': typeof SwarmRoute
@@ -1419,6 +1436,7 @@ export interface FileRoutesById {
   '/api/gateway-status': typeof ApiGatewayStatusRoute
   '/api/hermes-config': typeof ApiHermesConfigRoute
   '/api/hermes-logs': typeof ApiHermesLogsRoute
+  '/api/hermes-sessions': typeof ApiHermesSessionsRoute
   '/api/hermes-tasks': typeof ApiHermesTasksRouteWithChildren
   '/api/history': typeof ApiHistoryRoute
   '/api/integrations': typeof ApiIntegrationsRoute
@@ -1558,6 +1576,7 @@ export interface FileRouteTypes {
     | '/profiles'
     | '/projects'
     | '/reserve'
+    | '/sessions'
     | '/settings'
     | '/skills'
     | '/swarm'
@@ -1591,6 +1610,7 @@ export interface FileRouteTypes {
     | '/api/gateway-status'
     | '/api/hermes-config'
     | '/api/hermes-logs'
+    | '/api/hermes-sessions'
     | '/api/hermes-tasks'
     | '/api/history'
     | '/api/integrations'
@@ -1728,6 +1748,7 @@ export interface FileRouteTypes {
     | '/profiles'
     | '/projects'
     | '/reserve'
+    | '/sessions'
     | '/skills'
     | '/swarm'
     | '/swarm2'
@@ -1760,6 +1781,7 @@ export interface FileRouteTypes {
     | '/api/gateway-status'
     | '/api/hermes-config'
     | '/api/hermes-logs'
+    | '/api/hermes-sessions'
     | '/api/hermes-tasks'
     | '/api/history'
     | '/api/integrations'
@@ -1897,6 +1919,7 @@ export interface FileRouteTypes {
     | '/profiles'
     | '/projects'
     | '/reserve'
+    | '/sessions'
     | '/settings'
     | '/skills'
     | '/swarm'
@@ -1930,6 +1953,7 @@ export interface FileRouteTypes {
     | '/api/gateway-status'
     | '/api/hermes-config'
     | '/api/hermes-logs'
+    | '/api/hermes-sessions'
     | '/api/hermes-tasks'
     | '/api/history'
     | '/api/integrations'
@@ -2068,6 +2092,7 @@ export interface RootRouteChildren {
   ProfilesRoute: typeof ProfilesRoute
   ProjectsRoute: typeof ProjectsRoute
   ReserveRoute: typeof ReserveRouteWithChildren
+  SessionsRoute: typeof SessionsRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   SkillsRoute: typeof SkillsRoute
   SwarmRoute: typeof SwarmRoute
@@ -2101,6 +2126,7 @@ export interface RootRouteChildren {
   ApiGatewayStatusRoute: typeof ApiGatewayStatusRoute
   ApiHermesConfigRoute: typeof ApiHermesConfigRoute
   ApiHermesLogsRoute: typeof ApiHermesLogsRoute
+  ApiHermesSessionsRoute: typeof ApiHermesSessionsRoute
   ApiHermesTasksRoute: typeof ApiHermesTasksRouteWithChildren
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiIntegrationsRoute: typeof ApiIntegrationsRoute
@@ -2252,6 +2278,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sessions': {
+      id: '/sessions'
+      path: '/sessions'
+      fullPath: '/sessions'
+      preLoaderRoute: typeof SessionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reserve': {
@@ -2784,6 +2817,13 @@ declare module '@tanstack/react-router' {
       path: '/api/hermes-tasks'
       fullPath: '/api/hermes-tasks'
       preLoaderRoute: typeof ApiHermesTasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/hermes-sessions': {
+      id: '/api/hermes-sessions'
+      path: '/api/hermes-sessions'
+      fullPath: '/api/hermes-sessions'
+      preLoaderRoute: typeof ApiHermesSessionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/hermes-logs': {
@@ -3601,6 +3641,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfilesRoute: ProfilesRoute,
   ProjectsRoute: ProjectsRoute,
   ReserveRoute: ReserveRouteWithChildren,
+  SessionsRoute: SessionsRoute,
   SettingsRoute: SettingsRouteWithChildren,
   SkillsRoute: SkillsRoute,
   SwarmRoute: SwarmRoute,
@@ -3634,6 +3675,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiGatewayStatusRoute: ApiGatewayStatusRoute,
   ApiHermesConfigRoute: ApiHermesConfigRoute,
   ApiHermesLogsRoute: ApiHermesLogsRoute,
+  ApiHermesSessionsRoute: ApiHermesSessionsRoute,
   ApiHermesTasksRoute: ApiHermesTasksRouteWithChildren,
   ApiHistoryRoute: ApiHistoryRoute,
   ApiIntegrationsRoute: ApiIntegrationsRoute,
