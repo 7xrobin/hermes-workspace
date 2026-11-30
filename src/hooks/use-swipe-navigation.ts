@@ -5,6 +5,7 @@ import { useWorkspaceStore } from '@/stores/workspace-store'
 
 const TAB_ORDER = [
   '/voice',
+  '/sessions',
   '/nightly',
   '/projects',
   '/terminal',

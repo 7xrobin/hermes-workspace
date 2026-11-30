@@ -10,24 +10,25 @@ describe('workspace shell sidebar backdrop', () => {
   })
 })
 
-const FIVE_ENTRIES = [
+const SIX_ENTRIES = [
   { label: 'Hermes', to: '/voice' },
+  { label: 'Sessions', to: '/sessions' },
   { label: 'Nightly', to: '/nightly' },
   { label: 'Projects', to: '/projects' },
   { label: 'Terminal', to: '/terminal' },
   { label: 'Settings', to: '/settings' },
 ]
 
-describe('five-entry navigation', () => {
-  it('lists exactly the five entries in the mobile hamburger menu', () => {
+describe('six-entry navigation', () => {
+  it('lists exactly the six entries in the mobile hamburger menu', () => {
     expect(
       MOBILE_HAMBURGER_NAV_ITEMS.map(({ label, to }) => ({ label, to })),
-    ).toEqual(FIVE_ENTRIES)
+    ).toEqual(SIX_ENTRIES)
   })
 
-  it('lists exactly the five entries in the mobile tab bar', () => {
+  it('lists exactly the six entries in the mobile tab bar', () => {
     expect(MOBILE_NAV_TABS.map(({ label, to }) => ({ label, to }))).toEqual(
-      FIVE_ENTRIES,
+      SIX_ENTRIES,
     )
   })
 })

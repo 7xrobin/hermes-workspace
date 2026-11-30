@@ -4,6 +4,7 @@ import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
   Building01Icon,
+  Calendar03Icon,
   Chat01Icon,
   ComputerTerminal01Icon,
   FolderLibraryIcon,
@@ -561,11 +562,19 @@ function ChatSidebarComponent({
   const isNewSessionActive =
     pathname === '/new' || pathname.startsWith('/chat/new')
   const isVoiceActive = pathname.startsWith('/voice')
+  const isSessionsActive = pathname.startsWith('/sessions')
   const isNightlyActive = pathname.startsWith('/nightly')
   const isProjectsActive = pathname.startsWith('/projects')
   const isTerminalActive = pathname.startsWith('/terminal')
   const isSettingsActive = pathname.startsWith('/settings')
-  const mainRoutes = ['/voice', '/nightly', '/projects', '/terminal', '/settings']
+  const mainRoutes = [
+    '/voice',
+    '/sessions',
+    '/nightly',
+    '/projects',
+    '/terminal',
+    '/settings',
+  ]
 
   useEffect(() => {
     if (mainRoutes.includes(pathname)) setLastRoute('main', pathname)
@@ -749,6 +758,13 @@ function ChatSidebarComponent({
       icon: Mic01Icon,
       label: 'Hermes',
       active: isVoiceActive,
+    },
+    {
+      kind: 'link',
+      to: '/sessions',
+      icon: Calendar03Icon,
+      label: 'Sessions',
+      active: isSessionsActive,
     },
     {
       kind: 'link',

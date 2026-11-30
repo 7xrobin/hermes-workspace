@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import {
   ArrowDown01Icon,
   ArrowUp01Icon,
+  Calendar03Icon,
   Chat01Icon,
   ComputerTerminal01Icon,
   FolderLibraryIcon,
@@ -118,6 +119,15 @@ export function CommandPalette({ sessions }: CommandPaletteProps) {
         shortcut: 'Go',
         icon: Mic01Icon,
         onSelect: () => void navigate({ to: '/voice' }),
+      },
+      {
+        id: 'screen-sessions',
+        group: 'Screens',
+        label: 'Sessions',
+        keywords: 'sessions hermes conversations telegram day history claude code runs timeline',
+        shortcut: 'Go',
+        icon: Calendar03Icon,
+        onSelect: () => void navigate({ to: '/sessions' }),
       },
       {
         id: 'screen-nightly',

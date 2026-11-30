@@ -78,6 +78,16 @@ export function SearchModal() {
         },
       },
       {
+        id: 'qa-sessions',
+        emoji: '📅',
+        label: 'Sessions',
+        description: 'Hermes conversations by day',
+        onSelect: () => {
+          closeModal()
+          navigate({ to: '/sessions' })
+        },
+      },
+      {
         id: 'qa-nightly',
         emoji: '🌙',
         label: 'Nightly',

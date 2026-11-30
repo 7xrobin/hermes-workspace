@@ -106,10 +106,11 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
   // Map pathname to tab index (mirrors TABS order in mobile-tab-bar)
   const getTabIndex = useCallback((path: string): number => {
     if (path.startsWith('/voice')) return 0
-    if (path.startsWith('/nightly')) return 1
-    if (path.startsWith('/projects')) return 2
-    if (path.startsWith('/terminal')) return 3
-    if (path.startsWith('/settings')) return 4
+    if (path.startsWith('/sessions')) return 1
+    if (path.startsWith('/nightly')) return 2
+    if (path.startsWith('/projects')) return 3
+    if (path.startsWith('/terminal')) return 4
+    if (path.startsWith('/settings')) return 5
     return -1
   }, [])
 
@@ -174,6 +175,7 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
   // Derive active session from URL
   const mobilePageTitle = (() => {
     if (pathname.startsWith('/voice')) return 'Hermes'
+    if (pathname.startsWith('/sessions')) return 'Sessions'
     if (pathname.startsWith('/nightly')) return 'Nightly'
     if (pathname.startsWith('/projects')) return 'Projects'
     if (pathname.startsWith('/terminal')) return 'Terminal'

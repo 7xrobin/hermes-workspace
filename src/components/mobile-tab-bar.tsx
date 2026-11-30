@@ -1,6 +1,7 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
+  Calendar03Icon,
   ComputerTerminal01Icon,
   FolderLibraryIcon,
   Mic01Icon,
@@ -45,6 +46,13 @@ export const MOBILE_NAV_TABS: Array<TabItem> = [
     icon: Mic01Icon,
     to: '/voice',
     match: (p) => p.startsWith('/voice'),
+  },
+  {
+    id: 'sessions',
+    label: 'Sessions',
+    icon: Calendar03Icon,
+    to: '/sessions',
+    match: (p) => p.startsWith('/sessions'),
   },
   {
     id: 'nightly',
